@@ -222,6 +222,47 @@ function stripCodeFence(text: string) {
     .trim();
 }
 
+/*
+ * Ядро возвращает полный лог разбора: десятки строк «Команда выполнена
+ * успешно» и каскад «Неизвестное слово» ещё до объявления областей.
+ * Модели нужна строка с местом ошибки, иначе она правит не то.
+ * Проверено на логах прогона 01.12.2026 (docs/llm-playground/scenarios.md).
+ */
+const validationNoise = [
+  /^curcnpt_id:/,
+  /^Результат:/,
+  /^Команда выполнена успешно/,
+  /^Неверная команда/,
+  /^Входное выражение неправильно/,
+  /^Построен новый дескриптор/,
+  /^Введены определяющие соотношения/,
+  /^Область .* стала подобластью/,
+  /^Построение равенства/,
+  /стал элементом области/
+];
+
+function compactValidationError(message: string) {
+  const lines = message
+    .replace(/\r/g, '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line != '');
+
+  const position = lines.filter(line =>
+    /Возможная ошибка в слове .+ на \d+ месте/.test(line)
+  );
+  if (position.length) return position[position.length - 1];
+
+  const unknown = lines.filter(line => line.startsWith('>>')).slice(0, 3);
+  if (unknown.length) return unknown.join('\n');
+
+  const meaningful = lines.filter(
+    line => !validationNoise.some(pattern => pattern.test(line))
+  );
+  const tail = meaningful.slice(-2).join('\n');
+  return tail.length > 500 ? tail.slice(-500) : tail;
+}
+
 export async function requestChatFormalization(messages: ChatMessage[]) {
   let conversation = messages.slice();
   let lastValidationError = '';
@@ -250,7 +291,7 @@ export async function requestChatFormalization(messages: ChatMessage[]) {
       if (!(err instanceof OntologyBuildError)) throw err;
       lastValidationError =
         err.message || 'Ядро Prolog отклонило формализацию.';
-      const validationError = lastValidationError;
+      const validationError = compactValidationError(lastValidationError);
       conversation = messages.concat(
         { role: 'assistant', content: reply },
         {
