@@ -226,7 +226,7 @@ function stripCodeFence(text: string) {
  * Ядро возвращает полный лог разбора: десятки строк «Команда выполнена
  * успешно» и каскад «Неизвестное слово» ещё до объявления областей.
  * Модели нужна строка с местом ошибки, иначе она правит не то.
- * Проверено на логах прогона 01.12.2026 (docs/llm-playground/scenarios.md).
+ * Проверено на логах прогона 01.12.2026 (ezop-system/docs/react/llm-playground/scenarios.md).
  */
 const validationNoise = [
   /^curcnpt_id:/,
