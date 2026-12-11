@@ -6,8 +6,14 @@ import { queryFsa, runQuery } from '../redux/modules/query';
 import { answersFsa } from '../redux/modules/answers';
 
 const mapState = (state: RootState) => {
+  const { status } = state.query;
+  const answer = state.answers.value;
+  const isAnswerShown =
+    status === 'success' && !!answer && answer.includes('ответ : ');
+
   return {
-    status: state.query.status
+    status,
+    isEditDisabled: !isAnswerShown
   };
 };
 

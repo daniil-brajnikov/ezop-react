@@ -8,6 +8,7 @@ import Toolbar, { ToolbarProps } from '../Toolbar/Toolbar';
 import Button from '../Button/Button';
 
 interface Props extends Pick<ToolbarProps, 'status'> {
+  isEditDisabled: boolean;
   onDeleteClick(): void;
   onZoomInClick(): void;
   onZoomOutClick(): void;
@@ -17,6 +18,7 @@ interface Props extends Pick<ToolbarProps, 'status'> {
 
 const QueryToolbar: FC<Props> = ({
   status,
+  isEditDisabled,
   onDeleteClick,
   onZoomInClick,
   onZoomOutClick,
@@ -24,13 +26,14 @@ const QueryToolbar: FC<Props> = ({
   onEditClick
 }) => {
   const buttons = [
-    ...(status === 'success'
-      ? [
-          <Button title="Изменить запрос" onClick={onEditClick} key="edit">
-            <PencilIcon width={25} height={25} />
-          </Button>
-        ]
-      : []),
+    <Button
+      title="Изменить запрос"
+      isDisabled={isEditDisabled}
+      onClick={onEditClick}
+      key="edit"
+    >
+      <PencilIcon width={25} height={25} />
+    </Button>,
     <Button
       title="Увеличить шрифт в окне запроса"
       onClick={onZoomInClick}
