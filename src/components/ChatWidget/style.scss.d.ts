@@ -3,11 +3,13 @@ declare namespace StyleScssModule {
     apply: string;
     assistantMessage: string;
     close: string;
+    closed: string;
     composer: string;
     error: string;
     header: string;
     launcher: string;
     messages: string;
+    open: string;
     panel: string;
     typing: string;
     userMessage: string;

@@ -57,9 +57,9 @@ const ChatWidget: FC = () => {
   return (
     <div className={styles.widget}>
       <section
-        className={styles.panel}
+        className={`${styles.panel} ${open ? styles.open : styles.closed}`}
         aria-label="Помощник по онтологиям"
-        hidden={!open}
+        aria-hidden={!open}
       >
         <header className={styles.header}>
           <div>
@@ -136,6 +136,7 @@ const ChatWidget: FC = () => {
         type="button"
         onClick={() => setOpen(!open)}
         aria-label={open ? 'Свернуть чат' : 'Открыть чат'}
+        aria-expanded={open}
         title="Помощник по онтологиям"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
