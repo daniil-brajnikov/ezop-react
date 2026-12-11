@@ -60,8 +60,7 @@ const AutocompleteEditor: FC<EditorProps> = ({
       containerStyle={{
         width: '100%',
         height: '100%',
-        outline: 'none',
-        borderLeft: '2px solid #6c87ff'
+        outline: 'none'
       }}
       onChange={(e: any) => onChange(e.target.value)}
       minChar={0}
