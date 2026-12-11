@@ -6,6 +6,7 @@ import styles from './style.scss';
 import AutocompleteEditor, {
   EditorProps
 } from '../AutocompleteEditor/AutocompleteEditor';
+import QueryResult from '../QueryResult/QueryResult';
 import { ExecutionStatus } from '../../types';
 
 interface Props extends EditorProps {
@@ -54,13 +55,16 @@ const InputAutocompleteBox: FC<Props> = ({
         </div>
       </div>
       <div className={styles.editorArea}>
-        <AutocompleteEditor
-          onChange={onChange}
-          fontSize={fontSize}
-          value={value}
-          error={error}
-          isReadOnly={isReadOnly}
-        />
+        {isReadOnly ? (
+          <QueryResult value={answer} fontSize={fontSize} />
+        ) : (
+          <AutocompleteEditor
+            onChange={onChange}
+            fontSize={fontSize}
+            value={value}
+            error={error}
+          />
+        )}
       </div>
     </div>
   );

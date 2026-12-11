@@ -3,16 +3,20 @@ function strip(html: string) {
   return doc.body.textContent || '';
 }
 
-export async function parseResponseWithDivider(response?: Response) {
+export async function parseResponseWithDivider(
+  response?: Response,
+  keepHtmlInFirstPart = false
+) {
   const resArrBuf = (await response?.arrayBuffer()) ?? new ArrayBuffer(0);
   const resArr = new Uint8Array(resArrBuf);
 
   const win1251decoder = new TextDecoder('windows-1251');
   const textWithHtml = win1251decoder.decode(resArr);
-  const plainText = strip(textWithHtml).trim();
   const divider = '~~DIVIDER~~';
-  const values = plainText.split(divider);
-  return values;
+  return textWithHtml.split(divider).map((value, index) => {
+    if (index === 0 && keepHtmlInFirstPart) return value.trim();
+    return strip(value).trim();
+  });
 }
 
 export async function parseResponse(response?: Response) {
@@ -128,13 +132,13 @@ export async function requestRunCommand(cmd: string) {
     method: 'POST',
     body: params
   });
-  const parsed = await parseResponseWithDivider(res);
-  parsed[1] = parsed[1].replace(/\[\d+\]/g, '').trim();
-  if (parsed[1] != '') {
-    parsed[2] = parsed[2].replace(/\[\d+\]/g, '').trim();
-    throw new Error(parsed[2]);
+  const [answerPart = '', restPart = '', logsPart = ''] =
+    (await parseResponseWithDivider(res, true)) ?? [];
+  const rest = restPart.replace(/\[\d+\]/g, '').trim();
+  if (rest != '') {
+    throw new Error(logsPart.replace(/\[\d+\]/g, '').trim());
   }
-  return [parsed[0], parsed[2]];
+  return [answerPart, logsPart];
 }
 
 export async function requestDictionaryItemDescription(itemName: string) {
