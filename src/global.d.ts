@@ -4,6 +4,8 @@ interface Ontology {
   title: string;
   author: string;
   env: string;
+  env_id: string;
+  group_id: string;
   text: string;
   isDraft: boolean;
 }

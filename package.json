@@ -9,6 +9,8 @@
     "watch": "webpack --config webpack.dev.js --watch",
     "build": "webpack --config webpack.prod.js",
     "check-types": "tsc",
+    "check-types:watch": "tsc --watch --preserveWatchOutput",
+    "test:query": "node tests/query-request.js",
     "lint": "eslint ./src --ext .js,.jsx,.ts,.tsx",
     "deploy": "gh-pages -d dist"
   },

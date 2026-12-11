@@ -1,7 +1,7 @@
 import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
 import { changeFontSize } from '../helpers/misc';
-import { Query, RootState } from '../types';
+import { Query, RootState, AppThunk } from '../types';
 import { requestBuildOntology, requestSaveOntology } from '../helpers/request';
 import { ExecutionStatus } from '../../types';
 import { operationFsa, afterResultPaint } from './operation';
@@ -65,7 +65,7 @@ export const ontologyReducer = withState(initialState)
     status
   }));
 
-export const buildOntology: ThunkAction = () => async (dispatch, getState) => {
+export const buildOntology = (): AppThunk => async (dispatch, getState) => {
   if (getState().operation) return;
   dispatch(operationFsa.set('build'));
   try {
@@ -74,11 +74,11 @@ export const buildOntology: ThunkAction = () => async (dispatch, getState) => {
     }: RootState = getState();
 
     let statusText;
-    let error;
-    let logs;
-    let status;
+    let error = '';
+    let logs = '';
+    let status: ExecutionStatus;
     try {
-      logs = (await requestBuildOntology(value, name)) ?? [];
+      logs = await requestBuildOntology(value, name);
       status = 'success';
       statusText = 'Онтология построена';
     } catch (err) {
@@ -103,16 +103,16 @@ export const buildOntology: ThunkAction = () => async (dispatch, getState) => {
   }
 };
 
-export const saveOntology: ThunkAction = () => async (dispatch, getState) => {
+export const saveOntology = (): AppThunk => async (dispatch, getState) => {
   const {
     ontology: { value, name }
   }: RootState = getState();
   dispatch(ontologyFsa.setStatus('idle'));
   dispatch(ontologyFsa.setStatusText('Черновик'));
 
-  let error;
-  let logs;
-  let status;
+  let error = '';
+  let logs = '';
+  let status: ExecutionStatus;
   let statusText;
   try {
     logs = await requestSaveOntology(value, name, 'SaveOntology');

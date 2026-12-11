@@ -17,7 +17,10 @@ export const OutputContent: FC<OutputContentProps> = ({ value }) => {
   let answers: string[] = [];
   let requests: string[] = [];
   let queries: string[] = [];
-  const valueString = value?.replaceAll('\n', ' ').trim();
+  const valueString = value
+    ?.split('\n')
+    .join(' ')
+    .trim();
   if (valueString) {
     const regex = /ответ : ".+?"/g;
     const answerStrings = Array.from(valueString.matchAll(regex));
@@ -25,22 +28,27 @@ export const OutputContent: FC<OutputContentProps> = ({ value }) => {
       str
         .toString()
         .split('ответ :')[1]
-        .replaceAll('"', '')
-        .replaceAll('\t', '')
+        .split('"')
+        .join('')
+        .split('\t')
+        .join('')
         .trim()
     );
     const requestRegex = /.+?ответ : ".+?"/g;
     requests = Array.from(valueString.matchAll(requestRegex)).map(str =>
       str
         .toString()
-        .replaceAll('\t', '')
+        .split('\t')
+        .join('')
         .trim()
     );
     queries = requests.map(entry =>
       entry
         .split('ответ :')[0]
-        .replaceAll('"', '')
-        .replaceAll('\t', '')
+        .split('"')
+        .join('')
+        .split('\t')
+        .join('')
         .trim()
     );
   }
@@ -53,7 +61,8 @@ export const OutputContent: FC<OutputContentProps> = ({ value }) => {
       const selectRequest = request.split('select')[1];
       const selectedFields = selectRequest
         .split('from')[0]
-        .replaceAll('"', '')
+        .split('"')
+        .join('')
         .trim()
         .split(',');
       const fieldsAmount = selectedFields.length;

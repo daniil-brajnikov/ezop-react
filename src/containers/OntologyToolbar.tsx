@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 import { RootState } from '../redux/types';
 import OntologyToolbar from '../components/OntologyToolbar/OntologyToolbar';
-import { Dispatch } from 'redux';
+import { AppDispatch } from '../redux/types';
 import { dictionaryFsa } from '../redux/modules/dictionary';
 import {
   ontologyFsa,
@@ -22,7 +22,7 @@ const mapState = (state: RootState) => {
   };
 };
 
-const mapDispatch = (dispatch: Dispatch) => ({
+const mapDispatch = (dispatch: AppDispatch) => ({
   onBuildClick: () => {
     dispatch(buildOntology());
   },

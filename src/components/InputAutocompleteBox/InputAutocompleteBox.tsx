@@ -12,10 +12,10 @@ import { ExecutionStatus } from '../../types';
 interface Props extends EditorProps {
   name: string;
   status: ExecutionStatus;
-  canEditName: boolean;
+  canEditName?: boolean;
   statusText?: string;
   answer?: string;
-  onNameEdit(name: string): void;
+  onNameEdit?(name: string): void;
 }
 
 const InputAutocompleteBox: FC<Props> = ({
@@ -32,7 +32,7 @@ const InputAutocompleteBox: FC<Props> = ({
   onNameEdit
 }) => {
   const handleNameEdit = (e: ChangeEvent<HTMLInputElement>) => {
-    onNameEdit(e.target.value);
+    if (onNameEdit) onNameEdit(e.target.value);
   };
   return (
     <div className={styles.main}>

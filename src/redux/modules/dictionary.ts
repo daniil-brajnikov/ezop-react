@@ -1,6 +1,6 @@
 import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
-import { ThunkAction } from 'redux-thunk';
+import { AppThunk } from '../types';
 import { requestDictionaryItemDescription } from '../helpers/request';
 
 export const fsa = {
@@ -39,9 +39,9 @@ export const dictionaryReducer = withState(initialState)
     description: payload
   }));
 
-export const setItemDescription: ThunkAction = (
+export const setItemDescription = (
   itemName: string
-) => async dispatch => {
+): AppThunk => async dispatch => {
   const description = (await requestDictionaryItemDescription(itemName)) ?? '';
   dispatch(fsa.setDescription(description));
 };

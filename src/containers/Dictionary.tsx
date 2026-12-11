@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 import { RootState } from '../redux/types';
 import Dictionary from '../components/Dictionary/Dictionary';
-import { Dispatch } from 'redux';
+import { AppDispatch } from '../redux/types';
 import { dictionaryFsa, setItemDescription } from '../redux/modules/dictionary';
 import { queryFsa } from '../redux/modules/query';
 
@@ -12,11 +12,11 @@ const mapState = (state: RootState) => {
     items: window.serverData.templates,
     isOpen: dictionary.isOpen,
     description: dictionary.description,
-    value: query.value,
+    value: query.value
   };
 };
 
-const mapDispatch = (dispatch: Dispatch) => ({
+const mapDispatch = (dispatch: AppDispatch) => ({
   onCollapseClick: () => {
     dispatch(dictionaryFsa.closeDictionary());
   },

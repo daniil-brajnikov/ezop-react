@@ -52,7 +52,7 @@ module.exports = {
       },
       {
         test: /\.(js|ts)x?$/,
-        use: ['babel-loader'],
+        use: [{ loader: 'babel-loader', options: { cacheDirectory: true } }],
         include: path.resolve(__dirname, 'src')
       },
       {

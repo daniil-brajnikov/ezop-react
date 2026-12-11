@@ -1,7 +1,7 @@
 import { connect } from 'react-redux';
 import { RootState } from '../redux/types';
 import QueryToolbar from '../components/QueryToolbar/QueryToolbar';
-import { Dispatch } from 'redux';
+import { AppDispatch } from '../redux/types';
 import { queryFsa, runQuery } from '../redux/modules/query';
 import { answersFsa } from '../redux/modules/answers';
 
@@ -18,7 +18,7 @@ const mapState = (state: RootState) => {
   };
 };
 
-const mapDispatch = (dispatch: Dispatch) => ({
+const mapDispatch = (dispatch: AppDispatch) => ({
   onRunClick: () => {
     dispatch(runQuery());
   },

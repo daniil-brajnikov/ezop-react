@@ -1,8 +1,7 @@
 import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
 import { changeFontSize } from '../helpers/misc';
-import { ThunkAction } from 'redux-thunk';
-import { RootState, Query } from '../types';
+import { RootState, Query, AppThunk } from '../types';
 import { requestRunCommand } from '../helpers/request';
 import { ExecutionStatus } from '../../types';
 import { answersFsa } from './answers';
@@ -62,19 +61,19 @@ export const queryReducer = withState(initialState)
     status: 'idle'
   }));
 
-export const runQuery: ThunkAction = () => async (dispatch, getState) => {
+export const runQuery = (): AppThunk => async (dispatch, getState) => {
   if (getState().operation) return;
   dispatch(operationFsa.set('query'));
   try {
     const { query }: RootState = getState();
 
     const originalQuery = query.value;
-    let error;
-    let logs;
-    let status;
-    let answer;
+    let error = '';
+    let logs = '';
+    let status: ExecutionStatus;
+    let answer = '';
     try {
-      [answer, logs] = (await requestRunCommand(originalQuery)) ?? [];
+      [answer, logs] = await requestRunCommand(originalQuery);
       status = 'success';
     } catch (err) {
       console.error(err);

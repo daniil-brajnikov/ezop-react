@@ -121,11 +121,11 @@ export async function requestRunCommand(cmd: string) {
   formData.append('inset', 'CC');
   formData.append('cmd', cmd);
   formData.append('curcnpt_id', window.serverData.curcnpt_id);
-  formData.append('user', window.serverData.author);
+  formData.append('user', window.serverData.ontology.author);
 
   const params = new URLSearchParams();
   for (const pair of formData) {
-    params.append(pair[0], pair[1]);
+    params.append(pair[0], String(pair[1]));
   }
 
   const res = await fetch(`/ezop/exe/editor.exe`, {
@@ -188,7 +188,7 @@ async function requestBuildOntologyInternal(
 
   const params = new URLSearchParams();
   for (const pair of formData) {
-    params.append(pair[0], pair[1]);
+    params.append(pair[0], String(pair[1]));
   }
 
   const res = await fetch(`/ezop/exe/editor.exe`, {
@@ -322,7 +322,7 @@ async function requestSaveProlog(text: string, title: string, inset: string) {
 
   const params = new URLSearchParams();
   for (const pair of formData) {
-    params.append(pair[0], pair[1]);
+    params.append(pair[0], String(pair[1]));
   }
 
   const res = await fetch(`/ezop/exe/editor.exe`, {
@@ -332,7 +332,7 @@ async function requestSaveProlog(text: string, title: string, inset: string) {
   const parsed = await parseResponseWithDivider(res);
   if (parsed[0] != '') {
     parsed[0] = parsed[0].trim();
-    throw new Error(parsed);
+    throw new Error(parsed.join(','));
   }
   window.serverData['curcnpt_id'] = parsed[1].split('curcnpt_id: ')[1];
   return parsed[1];
@@ -348,7 +348,7 @@ async function requestSaveDrupal(text: string, title: string) {
 
   const params = new URLSearchParams();
   for (const pair of formData) {
-    params.append(pair[0], pair[1]);
+    params.append(pair[0], String(pair[1]));
   }
 
   const res = await fetch(
