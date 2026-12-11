@@ -5,6 +5,19 @@
   flex-direction: column;
 }
 
+.main.closed {
+  max-width: 0;
+  margin-right: 0;
+  visibility: hidden;
+  transition: max-width 250ms ease, margin-right 250ms ease, visibility 0s linear 250ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main.closed {
+    transition: none;
+  }
+}
+
 .items {
   font-family: 'Monaco', monospace;
   background-color: $mainBack;

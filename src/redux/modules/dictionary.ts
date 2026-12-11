@@ -6,6 +6,7 @@ import { requestDictionaryItemDescription } from '../helpers/request';
 export const fsa = {
   openDictionary: createAction('DICTIONARY/OPEN')<undefined>(),
   closeDictionary: createAction('DICTIONARY/CLOSE')<undefined>(),
+  toggleDictionary: createAction('DICTIONARY/TOGGLE')<undefined>(),
   setDescription: createAction('DICTIONARY/SET_DESCRIPTION')<string>()
 };
 export const dictionaryFsa = fsa;
@@ -28,6 +29,10 @@ export const dictionaryReducer = withState(initialState)
   .add(fsa.closeDictionary, state => ({
     ...state,
     isOpen: false
+  }))
+  .add(fsa.toggleDictionary, state => ({
+    ...state,
+    isOpen: !state.isOpen
   }))
   .add(fsa.setDescription, (state, { payload }) => ({
     ...state,

@@ -1,6 +1,7 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
     button: string;
+    closed: string;
     description: string;
     items: string;
     main: string;

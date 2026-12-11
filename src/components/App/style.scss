@@ -18,10 +18,18 @@
 
 .dictionary {
     max-width: 370px;
+    min-width: 0;
     margin-right: 12px;
     flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
+    transition: max-width 250ms ease, margin-right 250ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dictionary {
+        transition: none;
+    }
 }
 
 .blockLayout {

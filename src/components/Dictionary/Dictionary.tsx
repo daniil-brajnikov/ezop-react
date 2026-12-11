@@ -30,12 +30,20 @@ const Dictionary: FC<Props> = ({
     onItemClick(event.target.value);
   };
   const handleApplyClick = () => {
-    const name = description.split('Типы аргументов:')[0].split('Текст:')[1].trim();
-    onApplyButtonClick(value === '' ? name : (value + '\n' + name));
-  }
+    const name = description
+      .split('Типы аргументов:')[0]
+      .split('Текст:')[1]
+      .trim();
+    onApplyButtonClick(value === '' ? name : value + '\n' + name);
+  };
 
-  return isOpen && items ? (
-    <div className={classnames(styles.main, className)}>
+  return items ? (
+    <div
+      className={classnames(styles.main, className, {
+        [styles.closed]: !isOpen
+      })}
+      aria-hidden={!isOpen}
+    >
       <Header
         name="Словарь"
         icon={<CollapseIcon width={20} />}
@@ -62,9 +70,7 @@ const Dictionary: FC<Props> = ({
             isDisabled={!description.includes('\n')}
             onClick={handleApplyClick}
           >
-            <div >
-              Применить шаблон
-            </div>
+            <div>Применить шаблон</div>
           </Button>
         </div>
       </div>

@@ -26,7 +26,7 @@ const mapDispatch = (dispatch: Dispatch) => ({
     dispatch(buildOntology());
   },
   onDictionaryClick: () => {
-    dispatch(dictionaryFsa.openDictionary());
+    dispatch(dictionaryFsa.toggleDictionary());
   },
   onSaveClick: () => {
     dispatch(saveOntology());

@@ -44,7 +44,7 @@ const OntologyToolbar: FC<Props> = ({
       <ZoomOutIcon width={24} />
     </Button>,
     <Button
-      title="Открыть словарь шаблонов"
+      title="Открыть или закрыть словарь шаблонов"
       onClick={onDictionaryClick}
       key="dictionary"
     >
