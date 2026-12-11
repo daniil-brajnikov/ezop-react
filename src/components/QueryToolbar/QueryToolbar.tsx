@@ -6,9 +6,11 @@ import ZoomOutIcon from '../../icons/ZoomOut.svg';
 import PencilIcon from '../../icons/Pencil.svg';
 import Toolbar, { ToolbarProps } from '../Toolbar/Toolbar';
 import Button from '../Button/Button';
+import LoadingIcon from '../OperationGuard/LoadingIcon';
 
 interface Props extends Pick<ToolbarProps, 'status'> {
   isEditDisabled: boolean;
+  isRunning: boolean;
   onDeleteClick(): void;
   onZoomInClick(): void;
   onZoomOutClick(): void;
@@ -19,6 +21,7 @@ interface Props extends Pick<ToolbarProps, 'status'> {
 const QueryToolbar: FC<Props> = ({
   status,
   isEditDisabled,
+  isRunning,
   onDeleteClick,
   onZoomInClick,
   onZoomOutClick,
@@ -55,7 +58,7 @@ const QueryToolbar: FC<Props> = ({
 
   const mainButton = (
     <Button title="Выполнить запрос" onClick={onRunClick}>
-      <RunIcon width={43} />
+      {isRunning ? <LoadingIcon color="#25AE88" /> : <RunIcon width={43} />}
     </Button>
   );
 

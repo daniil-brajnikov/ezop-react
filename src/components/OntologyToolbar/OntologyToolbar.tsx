@@ -7,9 +7,11 @@ import ZoomInIcon from '../../icons/ZoomIn.svg';
 import ZoomOutIcon from '../../icons/ZoomOut.svg';
 import Toolbar, { ToolbarProps } from '../Toolbar/Toolbar';
 import Button from '../Button/Button';
+import LoadingIcon from '../OperationGuard/LoadingIcon';
 
 interface Props extends Pick<ToolbarProps, 'status'> {
   isOntologyReadOnly: boolean;
+  isBuilding: boolean;
   onDictionaryClick(): void;
   onSaveClick(): void;
   onPublishClick(): void;
@@ -21,6 +23,7 @@ interface Props extends Pick<ToolbarProps, 'status'> {
 const OntologyToolbar: FC<Props> = ({
   status,
   isOntologyReadOnly,
+  isBuilding,
   onDictionaryClick,
   onSaveClick,
   onPublishClick,
@@ -74,7 +77,7 @@ const OntologyToolbar: FC<Props> = ({
       isDisabled={isOntologyReadOnly}
       onClick={onBuildClick}
     >
-      <BuildIcon width={43} />
+      {isBuilding ? <LoadingIcon color="#7790FF" /> : <BuildIcon width={43} />}
     </Button>
   );
 

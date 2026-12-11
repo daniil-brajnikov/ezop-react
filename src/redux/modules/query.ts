@@ -6,6 +6,7 @@ import { RootState, Query } from '../types';
 import { requestRunCommand } from '../helpers/request';
 import { ExecutionStatus } from '../../types';
 import { answersFsa } from './answers';
+import { operationFsa, afterResultPaint } from './operation';
 
 const fsa = {
   increaseFont: createAction('QUERY/INCREASE_FONT')<undefined>(),
@@ -62,30 +63,37 @@ export const queryReducer = withState(initialState)
   }));
 
 export const runQuery: ThunkAction = () => async (dispatch, getState) => {
-  const { query }: RootState = getState();
-
-  const originalQuery = query.value;
-  let error;
-  let logs;
-  let status;
-  let answer;
+  if (getState().operation) return;
+  dispatch(operationFsa.set('query'));
   try {
-    [answer, logs] = (await requestRunCommand(originalQuery)) ?? [];
-    status = 'success';
-  } catch (err) {
-    console.error(err);
-    error = err.name;
-    logs = err.message;
-    status = 'error';
-  }
+    const { query }: RootState = getState();
 
-  dispatch(
-    queryFsa.setQuery({
-      value: originalQuery,
-      error,
-      logs,
-      status
-    })
-  );
-  dispatch(answersFsa.setValue(answer));
+    const originalQuery = query.value;
+    let error;
+    let logs;
+    let status;
+    let answer;
+    try {
+      [answer, logs] = (await requestRunCommand(originalQuery)) ?? [];
+      status = 'success';
+    } catch (err) {
+      console.error(err);
+      error = err.name;
+      logs = err.message;
+      status = 'error';
+    }
+
+    dispatch(
+      queryFsa.setQuery({
+        value: originalQuery,
+        error,
+        logs,
+        status
+      })
+    );
+    dispatch(answersFsa.setValue(answer));
+  } finally {
+    await afterResultPaint();
+    dispatch(operationFsa.set(null));
+  }
 };

@@ -13,6 +13,7 @@ const mapState = (state: RootState) => {
 
   return {
     status,
+    isRunning: state.operation === 'query',
     isEditDisabled: !isAnswerShown
   };
 };

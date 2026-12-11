@@ -8,6 +8,7 @@ import QueryToolbar from '../../containers/QueryToolbar';
 import OntologyToolbar from '../../containers/OntologyToolbar';
 import Dictionary from '../../containers/Dictionary';
 import ChatWidget from '../ChatWidget/ChatWidget';
+import OperationGuard from '../OperationGuard/OperationGuard';
 
 interface Props {
   showOntologyLogs?: boolean;
@@ -16,6 +17,7 @@ interface Props {
 const App: FC<Props> = ({ showOntologyLogs }) => {
   return (
     <div className={styles.main}>
+      <OperationGuard />
       <PageHeader />
       <ChatWidget />
       <div className={styles.layout}>

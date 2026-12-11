@@ -4,6 +4,7 @@ import { changeFontSize } from '../helpers/misc';
 import { Query, RootState } from '../types';
 import { requestBuildOntology, requestSaveOntology } from '../helpers/request';
 import { ExecutionStatus } from '../../types';
+import { operationFsa, afterResultPaint } from './operation';
 
 const fsa = {
   increaseFont: createAction('ONTOLOGY/INCREASE_FONT')<undefined>(),
@@ -65,45 +66,46 @@ export const ontologyReducer = withState(initialState)
   }));
 
 export const buildOntology: ThunkAction = () => async (dispatch, getState) => {
-  const {
-    ontology: {
-      value,
-      name
-    }
-  }: RootState = getState();
-
-  let statusText;
-  let error;
-  let logs;
-  let status;
+  if (getState().operation) return;
+  dispatch(operationFsa.set('build'));
   try {
-    logs = (await requestBuildOntology(value, name)) ?? [];
-    status = 'success';
-    statusText = 'Онтология построена';
-  }
-  catch (err) {
-    console.error(err);
-    error = err.name;
-    logs = err.message;
-    status = 'error';
-    statusText = 'Ошибка построения';
-  }
+    const {
+      ontology: { value, name }
+    }: RootState = getState();
 
-  dispatch(fsa.setOntology({
-    error,
-    logs,
-    status
-  }));
-  dispatch(fsa.setStatusText(statusText));
+    let statusText;
+    let error;
+    let logs;
+    let status;
+    try {
+      logs = (await requestBuildOntology(value, name)) ?? [];
+      status = 'success';
+      statusText = 'Онтология построена';
+    } catch (err) {
+      console.error(err);
+      error = err.name;
+      logs = err.message;
+      status = 'error';
+      statusText = 'Ошибка построения';
+    }
+
+    dispatch(
+      fsa.setOntology({
+        error,
+        logs,
+        status
+      })
+    );
+    dispatch(fsa.setStatusText(statusText));
+  } finally {
+    await afterResultPaint();
+    dispatch(operationFsa.set(null));
+  }
 };
-
 
 export const saveOntology: ThunkAction = () => async (dispatch, getState) => {
   const {
-    ontology: {
-      value,
-      name
-    }
+    ontology: { value, name }
   }: RootState = getState();
   dispatch(ontologyFsa.setStatus('idle'));
   dispatch(ontologyFsa.setStatusText('Черновик'));
@@ -116,8 +118,7 @@ export const saveOntology: ThunkAction = () => async (dispatch, getState) => {
     logs = await requestSaveOntology(value, name, 'SaveOntology');
     status = 'success';
     statusText = 'Черновик сохранен';
-  }
-  catch (err) {
+  } catch (err) {
     console.error(err);
     error = err.name;
     logs = err.message;
@@ -126,9 +127,11 @@ export const saveOntology: ThunkAction = () => async (dispatch, getState) => {
   }
   dispatch(ontologyFsa.setStatus(status));
   dispatch(fsa.setStatusText(statusText));
-  dispatch(fsa.setOntology({
-    error,
-    logs,
-    status
-  }));
+  dispatch(
+    fsa.setOntology({
+      error,
+      logs,
+      status
+    })
+  );
 };

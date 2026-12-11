@@ -17,6 +17,7 @@ const mapState = (state: RootState) => {
 
   return {
     status,
+    isBuilding: state.operation === 'build',
     isOntologyReadOnly: !isDraft
   };
 };
