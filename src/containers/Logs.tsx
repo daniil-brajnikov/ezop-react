@@ -26,17 +26,11 @@ const mapState = (state: RootState, ownProps: Props) => {
   const { ontology, query } = state;
   const ontologyIsLatest =
     ontology.status !== 'idle' || query.status === 'idle';
-  const title = ontologyIsLatest
-    ? 'Построение онтологии'
-    : 'Выполнение запроса';
-  const status = ontologyIsLatest ? ontology.status : query.status;
   const value = ontologyIsLatest ? ontology.logs : query.logs;
-  const statusText =
-    status === 'success' ? 'Успешно' : status === 'error' ? 'Ошибка' : '';
   const logs = compactLogs(value || '');
 
   return {
-    name: `Журнал операций${statusText ? ` — ${title}: ${statusText}` : ''}`,
+    name: 'Логи',
     value: logs || 'Нет сообщений',
     className: ownProps.className
   };
