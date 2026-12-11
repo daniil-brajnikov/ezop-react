@@ -28,7 +28,8 @@
 .panel {
   display: flex;
   flex-direction: column;
-  width: 380px;
+  width: 760px;
+  max-width: calc(100vw - 48px);
   height: 560px;
   max-height: calc(100vh - 112px);
   min-height: 280px;
@@ -137,5 +138,5 @@
 
 @media (max-width: 520px) {
   .widget { right: 12px; bottom: 12px; }
-  .panel { width: 380px; max-width: calc(100vw - 24px); height: 560px; max-height: calc(100vh - 94px); }
+  .panel { max-width: calc(100vw - 24px); height: 560px; max-height: calc(100vh - 94px); }
 }
