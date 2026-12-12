@@ -12,8 +12,6 @@ declare namespace StyleScssModule {
     messages: string;
     open: string;
     panel: string;
-    panelClose: string;
-    panelOpen: string;
     typing: string;
     userMessage: string;
     welcome: string;
