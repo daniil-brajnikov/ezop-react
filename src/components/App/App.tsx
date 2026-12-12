@@ -10,11 +10,7 @@ import Dictionary from '../../containers/Dictionary';
 import ChatWidget from '../ChatWidget/ChatWidget';
 import OperationGuard from '../OperationGuard/OperationGuard';
 
-interface Props {
-  showOntologyLogs?: boolean;
-}
-
-const App: FC<Props> = ({ showOntologyLogs }) => {
+const App: FC = () => {
   return (
     <div className={styles.main}>
       <OperationGuard />
