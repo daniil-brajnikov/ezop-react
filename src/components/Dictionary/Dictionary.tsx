@@ -7,6 +7,7 @@ import Button from '../Button/Button';
 
 interface Props {
   items: string[];
+  templatesStatus: 'loading' | 'ready' | 'error';
   isOpen: boolean;
   value: string;
   className?: string;
@@ -18,6 +19,7 @@ interface Props {
 
 const Dictionary: FC<Props> = ({
   items,
+  templatesStatus,
   isOpen,
   value,
   description,
@@ -49,17 +51,25 @@ const Dictionary: FC<Props> = ({
         icon={<CollapseIcon width={20} />}
         onIconClick={onCollapseClick}
       />
-      <select
-        size={items.length}
-        className={styles.items}
-        onChange={handleValueChange}
-      >
-        {items.map(item => (
-          <option value={item} key={item}>
-            {item}
-          </option>
-        ))}
-      </select>
+      {templatesStatus === 'loading' && (
+        <div role="status">Загрузка шаблонов…</div>
+      )}
+      {templatesStatus === 'error' && (
+        <div role="alert">Не удалось загрузить шаблоны. Обновите страницу.</div>
+      )}
+      {templatesStatus === 'ready' && (
+        <select
+          size={items.length}
+          className={styles.items}
+          onChange={handleValueChange}
+        >
+          {items.map(item => (
+            <option value={item} key={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      )}
       <div>
         <Header name="Описание шаблона" />
         <div className={styles.description}>{description}</div>

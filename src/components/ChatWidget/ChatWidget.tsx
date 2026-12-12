@@ -1,5 +1,5 @@
 import React, { FC, FormEvent, KeyboardEvent, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Dispatch } from 'redux';
 import styles from './style.scss';
 import {
@@ -7,9 +7,13 @@ import {
   requestChatFormalization
 } from '../../redux/helpers/request';
 import { ontologyFsa } from '../../redux/modules/ontology';
+import { RootState } from '../../redux/types';
 
 const ChatWidget: FC = () => {
   const dispatch: Dispatch = useDispatch();
+  const templatesStatus = useSelector(
+    (state: RootState) => state.dictionary.templatesStatus
+  );
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -22,7 +26,7 @@ const ChatWidget: FC = () => {
   ) => {
     event.preventDefault();
     const content = draft.trim();
-    if (!content || sending) return;
+    if (!content || sending || templatesStatus !== 'ready') return;
 
     const nextMessages = messages.concat({ role: 'user', content });
     setMessages(nextMessages);
@@ -124,6 +128,14 @@ const ChatWidget: FC = () => {
           ))}
           {sending && <div className={styles.typing}>Помощник отвечает…</div>}
           {error && <div className={styles.error}>{error}</div>}
+          {templatesStatus === 'loading' && (
+            <div role="status">Загрузка шаблонов…</div>
+          )}
+          {templatesStatus === 'error' && (
+            <div role="alert">
+              Не удалось загрузить шаблоны. Обновите страницу.
+            </div>
+          )}
         </div>
         <form className={styles.composer} onSubmit={sendMessage}>
           <textarea
@@ -136,7 +148,7 @@ const ChatWidget: FC = () => {
           />
           <button
             type="submit"
-            disabled={!draft.trim() || sending}
+            disabled={!draft.trim() || sending || templatesStatus !== 'ready'}
             aria-label="Отправить сообщение"
           >
             ↑

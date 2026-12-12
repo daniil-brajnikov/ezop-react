@@ -9,7 +9,8 @@ const mapState = (state: RootState) => {
   const { dictionary, query } = state;
 
   return {
-    items: window.serverData.templates,
+    items: dictionary.items,
+    templatesStatus: dictionary.templatesStatus,
     isOpen: dictionary.isOpen,
     description: dictionary.description,
     value: query.value

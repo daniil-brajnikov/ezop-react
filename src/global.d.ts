@@ -22,5 +22,6 @@ interface ServerData {
 declare global {
   interface Window {
     serverData: ServerData;
+    templatesPromise?: Promise<{ templates?: string[]; error?: boolean }>;
   }
 }

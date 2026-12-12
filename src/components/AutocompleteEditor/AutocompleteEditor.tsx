@@ -2,6 +2,8 @@ import React, { FC } from 'react';
 import styles from './style.scss';
 import ReactTextareaAutocomplete from '@webscopeio/react-textarea-autocomplete';
 import '@webscopeio/react-textarea-autocomplete/style.css';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../redux/types';
 
 export interface EditorProps {
   value?: string;
@@ -14,14 +16,13 @@ export interface EditorProps {
 const Item = ({ entity: name }: { entity: string }) => <div>{name}</div>;
 const Loading = () => <div>Loading</div>;
 
-const dictionary: string[] = window.serverData.templates;
-
 const AutocompleteEditor: FC<EditorProps> = ({
   onChange,
   value = '',
   fontSize = 16,
   isReadOnly = false
 }) => {
+  const dictionary = useSelector((state: RootState) => state.dictionary.items);
   if (isReadOnly) {
     return (
       <textarea
