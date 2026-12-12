@@ -18,7 +18,6 @@ const ChatWidget: FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [dictionaryProgress, setDictionaryProgress] = useState('');
   const [error, setError] = useState('');
 
   const sendMessage = async (
@@ -35,11 +34,7 @@ const ChatWidget: FC = () => {
     setSending(true);
 
     try {
-      const reply = await requestChatReply(nextMessages, (loaded, total) => {
-        setDictionaryProgress(
-          loaded < total ? 'Загрузка словаря: ' + loaded + ' из ' + total : ''
-        );
-      });
+      const reply = await requestChatReply(nextMessages);
       setMessages(
         nextMessages.concat({
           role: 'assistant',
@@ -49,7 +44,6 @@ const ChatWidget: FC = () => {
     } catch (err) {
       setError(err.message || 'Не удалось связаться с помощником.');
     } finally {
-      setDictionaryProgress('');
       setSending(false);
     }
   };
@@ -129,23 +123,23 @@ const ChatWidget: FC = () => {
               ))}
             </div>
           ))}
-          {sending && (
-            <div className={styles.typing}>
-              {dictionaryProgress || 'Помощник отвечает…'}
-            </div>
-          )}
+          {sending && <div className={styles.typing}>Помощник отвечает…</div>}
           {error && <div className={styles.error}>{error}</div>}
           {templatesStatus === 'loading' && (
-            <div role="status">Загрузка шаблонов…</div>
+            <div role="status">подождите, загружаются шаблоны</div>
           )}
           {templatesStatus === 'error' && (
             <div role="alert">
-              Не удалось загрузить шаблоны. Обновите страницу.
+              Не удалось загрузить шаблоны.{' '}
+              <button type="button" onClick={window.retryTemplates}>
+                Повторить
+              </button>
             </div>
           )}
         </div>
         <form className={styles.composer} onSubmit={sendMessage}>
           <textarea
+            disabled={templatesStatus !== 'ready'}
             value={draft}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={handleInputKeyDown}

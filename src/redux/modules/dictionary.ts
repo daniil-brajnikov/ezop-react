@@ -1,7 +1,5 @@
 import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
-import { AppThunk } from '../types';
-import { requestDictionaryItemDescription } from '../helpers/request';
 
 export const fsa = {
   openDictionary: createAction('DICTIONARY/OPEN')<undefined>(),
@@ -9,7 +7,8 @@ export const fsa = {
   toggleDictionary: createAction('DICTIONARY/TOGGLE')<undefined>(),
   setDescription: createAction('DICTIONARY/SET_DESCRIPTION')<string>(),
   setTemplates: createAction('DICTIONARY/SET_TEMPLATES')<string[]>(),
-  setTemplatesError: createAction('DICTIONARY/TEMPLATES_ERROR')<undefined>()
+  setTemplatesError: createAction('DICTIONARY/TEMPLATES_ERROR')<undefined>(),
+  setTemplatesLoading: createAction('DICTIONARY/TEMPLATES_LOADING')<undefined>()
 };
 export const dictionaryFsa = fsa;
 
@@ -49,14 +48,14 @@ export const dictionaryReducer = withState(initialState)
     items: payload,
     templatesStatus: 'ready'
   }))
+  .add(fsa.setTemplatesLoading, state => ({
+    ...state,
+    templatesStatus: 'loading'
+  }))
   .add(fsa.setTemplatesError, state => ({
     ...state,
     templatesStatus: 'error'
   }));
 
-export const setItemDescription = (
-  itemName: string
-): AppThunk => async dispatch => {
-  const description = (await requestDictionaryItemDescription(itemName)) ?? '';
-  dispatch(fsa.setDescription(description));
-};
+export const setItemDescription = (itemName: string) =>
+  fsa.setDescription(window.serverData.templateDescriptions?.[itemName] ?? '');

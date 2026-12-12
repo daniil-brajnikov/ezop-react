@@ -91,93 +91,7 @@ export async function requestRunCommand(cmd: string) {
   return [answerPart, logsPart];
 }
 
-export async function requestDictionaryItemDescription(
-  itemName: string,
-  conceptId = window.serverData.curcnpt_id
-) {
-  const formData = new FormData();
-  formData.append('menu_item', 'tmpl_left_display');
-  formData.append('explorer_selected_left', itemName);
-  formData.append('curcnpt_id', conceptId);
-
-  const params = new URLSearchParams();
-  for (const pair of formData) {
-    params.append(pair[0], pair[1] as string);
-  }
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-  try {
-    const res = await fetch(`/ezop/exe/editor.exe`, {
-      method: 'POST',
-      body: params,
-      signal: controller.signal
-    });
-    if (!res.ok) throw new Error('Не удалось получить описание шаблона');
-    const description = await parseResponse(res);
-    if (!description.includes('Пояснение:')) {
-      throw new Error('Сервер вернул описание в неизвестном формате');
-    }
-    return description;
-  } catch (err) {
-    console.error(err);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-let chatDictionary = {
-  context: '',
-  descriptions: new Map<string, string>()
-};
-
-async function loadChatDictionary(
-  templates: string[],
-  onProgress: (loaded: number, total: number) => void
-) {
-  const { env_id: envId, curcnpt_id: conceptId } = window.serverData;
-  const context = JSON.stringify([envId, conceptId]);
-  if (chatDictionary.context !== context) {
-    chatDictionary = { context, descriptions: new Map() };
-  }
-  const { descriptions } = chatDictionary;
-  const names = Array.from(new Set(templates));
-  const pending = names.filter(name => !descriptions.has(name));
-  let loaded = names.length - pending.length;
-  onProgress(loaded, names.length);
-  let next = 0;
-  let failed = false;
-  const load = async () => {
-    while (!failed && next < pending.length) {
-      const name = pending[next++];
-      const description = await requestDictionaryItemDescription(
-        name,
-        conceptId
-      );
-      if (description === undefined) {
-        failed = true;
-      } else {
-        descriptions.set(name, description);
-        onProgress(++loaded, names.length);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(4, pending.length) }, load));
-  if (failed) {
-    throw new Error(
-      'Не удалось загрузить весь словарь. Задайте вопрос ещё раз, чтобы продолжить загрузку.'
-    );
-  }
-  return templates.map(name => ({
-    name,
-    description: descriptions.get(name)
-  }));
-}
-
-export async function requestChatReply(
-  messages: ChatMessage[],
-  onDictionaryProgress: (loaded: number, total: number) => void
-) {
+export async function requestChatReply(messages: ChatMessage[]) {
   const endpoint = window.serverData.llmChatUrl;
   if (!endpoint) {
     throw new Error('Чат с моделью пока не подключён на сервере.');
@@ -186,7 +100,12 @@ export async function requestChatReply(
   if (!templates.length) {
     throw new Error('В словаре активной среды нет шаблонов.');
   }
-  const candidates = await loadChatDictionary(templates, onDictionaryProgress);
+  const descriptions = window.serverData.templateDescriptions;
+  if (!descriptions) throw new Error('Словарь ещё не загружен.');
+  const candidates = templates.map(name => ({
+    name,
+    description: descriptions[name]
+  }));
 
   const response = await fetch(endpoint, {
     method: 'POST',

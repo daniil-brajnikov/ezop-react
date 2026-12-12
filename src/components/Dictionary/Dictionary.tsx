@@ -1,10 +1,9 @@
-import React, { FC, ChangeEvent, useEffect, useRef, useState } from 'react';
+import React, { FC, ChangeEvent, useState } from 'react';
 import classnames from 'classnames';
 import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
 import Header from '../Header/Header';
 import Button from '../Button/Button';
-import { requestDictionaryItemDescription } from '../../redux/helpers/request';
 
 interface Props {
   items: string[];
@@ -30,51 +29,11 @@ const Dictionary: FC<Props> = ({
   onApplyButtonClick
 }) => {
   const [search, setSearch] = useState('');
-  const [descriptions, setDescriptions] = useState<{ [name: string]: string }>(
-    {}
-  );
-  const descriptionsRef = useRef<{ [name: string]: string }>({});
-  const [indexStatus, setIndexStatus] = useState('');
-  const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    if (!isOpen || templatesStatus !== 'ready') return;
-    let cancelled = false;
-    const loadDescriptions = async () => {
-      let failed = false;
-      for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        if (
-          !Object.prototype.hasOwnProperty.call(descriptionsRef.current, item)
-        ) {
-          const result = await requestDictionaryItemDescription(item);
-          if (cancelled) return;
-          if (result === undefined) {
-            failed = true;
-            break;
-          } else {
-            descriptionsRef.current[item] = result;
-            setDescriptions({ ...descriptionsRef.current });
-          }
-        }
-        if (cancelled) return;
-        setIndexStatus(`Загрузка пояснений: ${i + 1} из ${items.length}`);
-      }
-      setIndexStatus(
-        failed
-          ? 'Не удалось загрузить все пояснения. Поиск по ним неполный. '
-          : ''
-      );
-    };
-    loadDescriptions();
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, items, templatesStatus, retry]);
+  const descriptions = window.serverData.templateDescriptions;
 
   const query = search.trim().toLowerCase();
   const filteredItems = items.filter(item =>
-    `${item}\n${descriptions[item] || ''}`.toLowerCase().includes(query)
+    `${item}\n${descriptions?.[item] || ''}`.toLowerCase().includes(query)
   );
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
     onItemClick(event.target.value);
@@ -100,10 +59,15 @@ const Dictionary: FC<Props> = ({
         onIconClick={onCollapseClick}
       />
       {templatesStatus === 'loading' && (
-        <div role="status">Загрузка шаблонов…</div>
+        <div role="status">загружаются пояснения к шаблонам</div>
       )}
       {templatesStatus === 'error' && (
-        <div role="alert">Не удалось загрузить шаблоны. Обновите страницу.</div>
+        <div role="alert">
+          Не удалось загрузить шаблоны.{' '}
+          <button type="button" onClick={window.retryTemplates}>
+            Повторить
+          </button>
+        </div>
       )}
       {templatesStatus === 'ready' && (
         <>
@@ -114,16 +78,6 @@ const Dictionary: FC<Props> = ({
             value={search}
             onChange={event => setSearch(event.target.value)}
           />
-          {indexStatus && (
-            <div role="status">
-              {indexStatus}
-              {indexStatus.startsWith('Не удалось') && (
-                <button type="button" onClick={() => setRetry(retry + 1)}>
-                  Повторить
-                </button>
-              )}
-            </div>
-          )}
           {filteredItems.length === 0 && <div>Шаблоны не найдены</div>}
           <select
             size={Math.max(filteredItems.length, 1)}

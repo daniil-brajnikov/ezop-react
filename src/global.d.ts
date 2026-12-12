@@ -16,12 +16,21 @@ interface ServerData {
   group_id: string;
   ontology: Ontology;
   templates: string[];
+  templateDescriptions?: Record<string, string>;
   llmChatUrl?: string;
+}
+
+interface TemplateResult {
+  templates?: string[];
+  descriptions?: Record<string, string>;
+  error?: boolean;
 }
 
 declare global {
   interface Window {
     serverData: ServerData;
-    templatesPromise?: Promise<{ templates?: string[]; error?: boolean }>;
+    templatesPromise?: Promise<TemplateResult>;
+    loadTemplates?: () => Promise<TemplateResult>;
+    retryTemplates?: () => void;
   }
 }
