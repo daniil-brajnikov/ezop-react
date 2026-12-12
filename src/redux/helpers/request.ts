@@ -152,14 +152,24 @@ export async function requestDictionaryItemDescription(itemName: string) {
     params.append(pair[0], pair[1] as string);
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const res = await fetch(`/ezop/exe/editor.exe`, {
       method: 'POST',
-      body: params
+      body: params,
+      signal: controller.signal
     });
-    return parseResponse(res);
+    if (!res.ok) throw new Error('Не удалось получить описание шаблона');
+    const description = await parseResponse(res);
+    if (!description.includes('Пояснение:')) {
+      throw new Error('Сервер вернул описание в неизвестном формате');
+    }
+    return description;
   } catch (err) {
     console.error(err);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
