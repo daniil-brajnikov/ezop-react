@@ -7,10 +7,13 @@ declare namespace StyleScssModule {
     composer: string;
     error: string;
     header: string;
+    hidden: string;
     launcher: string;
     messages: string;
     open: string;
     panel: string;
+    panelClose: string;
+    panelOpen: string;
     typing: string;
     userMessage: string;
     welcome: string;

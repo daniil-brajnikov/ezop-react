@@ -11,6 +11,7 @@ import { ontologyFsa } from '../../redux/modules/ontology';
 const ChatWidget: FC = () => {
   const dispatch: Dispatch = useDispatch();
   const [open, setOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -54,10 +55,21 @@ const ChatWidget: FC = () => {
     }
   };
 
+  const togglePanel = () => {
+    if (!open) setHasOpened(true);
+    setOpen(!open);
+  };
+
+  const panelState = open
+    ? styles.open
+    : hasOpened
+    ? styles.closed
+    : styles.hidden;
+
   return (
     <div className={styles.widget}>
       <section
-        className={`${styles.panel} ${open ? styles.open : styles.closed}`}
+        className={`${styles.panel} ${panelState}`}
         aria-label="Помощник по онтологиям"
         aria-hidden={!open}
       >
@@ -134,7 +146,7 @@ const ChatWidget: FC = () => {
       <button
         className={styles.launcher}
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={togglePanel}
         aria-label={open ? 'Свернуть чат' : 'Открыть чат'}
         aria-expanded={open}
         title="Помощник по онтологиям"

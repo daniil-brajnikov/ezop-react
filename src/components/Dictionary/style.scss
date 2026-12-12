@@ -6,10 +6,9 @@
 }
 
 .main.closed {
-  max-width: 0;
-  margin-right: 0;
+  margin-left: -382px;
   visibility: hidden;
-  transition: max-width 750ms ease, margin-right 750ms ease, visibility 0s linear 750ms;
+  transition: margin-left 750ms ease, visibility 0s linear 750ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

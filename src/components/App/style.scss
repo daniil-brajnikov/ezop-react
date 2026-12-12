@@ -14,16 +14,17 @@
     //max-height: calc(100% - 64px);
     max-height: 1050px;
     width: 100%;
+    overflow: hidden;
 }
 
 .dictionary {
+    flex: 0 0 370px;
     max-width: 370px;
     min-width: 0;
     margin-right: 12px;
-    flex: 1;
     overflow-y: auto;
     overflow-x: hidden;
-    transition: max-width 750ms ease, margin-right 750ms ease;
+    transition: margin-left 750ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
