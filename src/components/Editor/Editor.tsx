@@ -1,5 +1,5 @@
 import React, { FC, useEffect, useState } from 'react';
-import AceEditor from 'react-ace';
+import AceEditor from 'react-ace/lib/ace';
 import styles from './style.scss';
 
 import 'ace-builds/src-noconflict/mode-text';
