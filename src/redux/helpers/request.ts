@@ -91,11 +91,14 @@ export async function requestRunCommand(cmd: string) {
   return [answerPart, logsPart];
 }
 
-export async function requestDictionaryItemDescription(itemName: string) {
+export async function requestDictionaryItemDescription(
+  itemName: string,
+  conceptId = window.serverData.curcnpt_id
+) {
   const formData = new FormData();
   formData.append('menu_item', 'tmpl_left_display');
   formData.append('explorer_selected_left', itemName);
-  formData.append('curcnpt_id', window.serverData.curcnpt_id);
+  formData.append('curcnpt_id', conceptId);
 
   const params = new URLSearchParams();
   for (const pair of formData) {
@@ -123,56 +126,68 @@ export async function requestDictionaryItemDescription(itemName: string) {
   }
 }
 
-function findChatTemplates(messages: ChatMessage[]) {
-  const question = messages
-    .filter(message => message.role === 'user')
-    .slice(-2)
-    .map(message => message.content)
-    .join(' ')
-    .toLowerCase()
-    .replace(/ё/g, 'е');
-  const words = question.match(/[а-яa-z]{4,}/g) || [];
-  const terms = Array.from(new Set(words.map(word => word.slice(0, 5))));
-  const membership = words.some(word =>
-    /^(есть|состо|вход|включ|принадлеж)/.test(word)
-  );
-  const names = Array.from(new Set(window.serverData.templates));
-  const matches = names
-    .map(name => {
-      const text = name.toLowerCase().replace(/ё/g, 'е');
-      const score = terms.filter(term => text.includes(term)).length;
-      return {
+let chatDictionary = {
+  context: '',
+  descriptions: new Map<string, string>()
+};
+
+async function loadChatDictionary(
+  templates: string[],
+  onProgress: (loaded: number, total: number) => void
+) {
+  const { env_id: envId, curcnpt_id: conceptId } = window.serverData;
+  const context = JSON.stringify([envId, conceptId]);
+  if (chatDictionary.context !== context) {
+    chatDictionary = { context, descriptions: new Map() };
+  }
+  const { descriptions } = chatDictionary;
+  const names = Array.from(new Set(templates));
+  const pending = names.filter(name => !descriptions.has(name));
+  let loaded = names.length - pending.length;
+  onProgress(loaded, names.length);
+  let next = 0;
+  let failed = false;
+  const load = async () => {
+    while (!failed && next < pending.length) {
+      const name = pending[next++];
+      const description = await requestDictionaryItemDescription(
         name,
-        score: score + (membership && /элемент[ы]? области/.test(text) ? 2 : 0)
-      };
-    })
-    .filter(template => template.score > 0)
-    .sort((a, b) => b.score - a.score);
-  return matches.length
-    ? matches.slice(0, 16).map(template => template.name)
-    : names.slice(0, 250);
+        conceptId
+      );
+      if (description === undefined) {
+        failed = true;
+      } else {
+        descriptions.set(name, description);
+        onProgress(++loaded, names.length);
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(4, pending.length) }, load));
+  if (failed) {
+    throw new Error(
+      'Не удалось загрузить весь словарь. Задайте вопрос ещё раз, чтобы продолжить загрузку.'
+    );
+  }
+  return templates.map(name => ({
+    name,
+    description: descriptions.get(name)
+  }));
 }
 
-export async function requestChatReply(messages: ChatMessage[]) {
+export async function requestChatReply(
+  messages: ChatMessage[],
+  onDictionaryProgress: (loaded: number, total: number) => void
+) {
   const endpoint = window.serverData.llmChatUrl;
   if (!endpoint) {
     throw new Error('Чат с моделью пока не подключён на сервере.');
   }
-  const templates = findChatTemplates(messages);
-  const candidates = await Promise.all(
-    templates.map(async (name, index) => {
-      const description =
-        index < 3 ? await requestDictionaryItemDescription(name) : undefined;
-      return {
-        name,
-        description: description
-          ? Array.from(description)
-              .slice(0, 600)
-              .join('')
-          : ''
-      };
-    })
-  );
+  const templates = window.serverData.templates.slice();
+  if (!templates.length) {
+    throw new Error('В словаре активной среды нет шаблонов.');
+  }
+  const candidates = await loadChatDictionary(templates, onDictionaryProgress);
+
   const response = await fetch(endpoint, {
     method: 'POST',
     credentials: 'same-origin',

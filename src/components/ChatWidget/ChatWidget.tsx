@@ -18,6 +18,7 @@ const ChatWidget: FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [dictionaryProgress, setDictionaryProgress] = useState('');
   const [error, setError] = useState('');
 
   const sendMessage = async (
@@ -34,7 +35,11 @@ const ChatWidget: FC = () => {
     setSending(true);
 
     try {
-      const reply = await requestChatReply(nextMessages);
+      const reply = await requestChatReply(nextMessages, (loaded, total) => {
+        setDictionaryProgress(
+          loaded < total ? 'Загрузка словаря: ' + loaded + ' из ' + total : ''
+        );
+      });
       setMessages(
         nextMessages.concat({
           role: 'assistant',
@@ -44,6 +49,7 @@ const ChatWidget: FC = () => {
     } catch (err) {
       setError(err.message || 'Не удалось связаться с помощником.');
     } finally {
+      setDictionaryProgress('');
       setSending(false);
     }
   };
@@ -123,7 +129,11 @@ const ChatWidget: FC = () => {
               ))}
             </div>
           ))}
-          {sending && <div className={styles.typing}>Помощник отвечает…</div>}
+          {sending && (
+            <div className={styles.typing}>
+              {dictionaryProgress || 'Помощник отвечает…'}
+            </div>
+          )}
           {error && <div className={styles.error}>{error}</div>}
           {templatesStatus === 'loading' && (
             <div role="status">Загрузка шаблонов…</div>
