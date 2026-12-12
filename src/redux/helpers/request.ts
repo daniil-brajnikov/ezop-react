@@ -32,7 +32,7 @@ export async function parseResponse(response?: Response) {
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-  ontologyText?: string;
+  templates?: string[];
 }
 
 class OntologyBuildError extends Error {}
@@ -42,20 +42,6 @@ function getChatMessages(messages: ChatMessage[]) {
     role,
     content
   }));
-  let latestUserIndex = -1;
-  for (let i = cleanMessages.length - 1; i >= 0; i--) {
-    if (cleanMessages[i].role === 'user') {
-      latestUserIndex = i;
-      break;
-    }
-  }
-  if (latestUserIndex >= 0) {
-    const latestUserMessage = cleanMessages[latestUserIndex];
-    cleanMessages[latestUserIndex] = {
-      ...latestUserMessage,
-      content: `${latestUserMessage.content}\n\nВерни только формализацию на языке ЭЗОП. Не пиши Python, JavaScript, псевдокод, Markdown, заголовки, комментарии или объяснения. Каждая строка ответа должна быть предложением ЭЗОП, пригодным для проверки ядром Prolog.`
-    };
-  }
   const maxMessages = 12;
   if (cleanMessages.length <= maxMessages) return cleanMessages;
 
@@ -67,42 +53,6 @@ function getChatMessages(messages: ChatMessage[]) {
     return [firstUserMessage].concat(recentMessages);
   }
   return cleanMessages.slice(-maxMessages);
-}
-
-export async function requestChatReply(messages: ChatMessage[]) {
-  const endpoint = window.serverData.llmChatUrl;
-  if (!endpoint) {
-    throw new Error('Чат с моделью пока не подключён на сервере.');
-  }
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages: getChatMessages(messages),
-      templates: window.serverData.templates,
-      ['ontology_context']: window.serverData.ontology.text,
-      ['env_id']: window.serverData['env_id']
-    })
-  });
-  let result: { reply?: unknown } | null;
-  try {
-    result = (await response.json()) as { reply?: unknown } | null;
-  } catch (err) {
-    if (!response.ok) throw new Error('Сервер не смог обработать сообщение.');
-    throw new Error('Сервер вернул ответ в неизвестном формате.');
-  }
-  if (!response.ok) {
-    throw new Error(
-      result && typeof result.reply === 'string'
-        ? result.reply
-        : 'Сервер не смог обработать сообщение.'
-    );
-  }
-  if (!result || typeof result.reply !== 'string') {
-    throw new Error('Сервер вернул ответ в неизвестном формате.');
-  }
-  return result.reply;
 }
 
 export async function requestRunCommand(cmd: string) {
@@ -141,7 +91,10 @@ export async function requestRunCommand(cmd: string) {
   return [answerPart, logsPart];
 }
 
-export async function requestDictionaryItemDescription(itemName: string) {
+export async function requestDictionaryItemDescription(
+  itemName: string,
+  timeoutMs = 15000
+) {
   const formData = new FormData();
   formData.append('menu_item', 'tmpl_left_display');
   formData.append('explorer_selected_left', itemName);
@@ -153,7 +106,7 @@ export async function requestDictionaryItemDescription(itemName: string) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`/ezop/exe/editor.exe`, {
       method: 'POST',
@@ -171,6 +124,90 @@ export async function requestDictionaryItemDescription(itemName: string) {
   } finally {
     clearTimeout(timeout);
   }
+}
+
+function findChatTemplates(messages: ChatMessage[]) {
+  const question = messages
+    .filter(message => message.role === 'user')
+    .slice(-2)
+    .map(message => message.content)
+    .join(' ')
+    .toLowerCase()
+    .replace(/ё/g, 'е');
+  const words = question.match(/[а-яa-z]{4,}/g) || [];
+  const terms = Array.from(new Set(words.map(word => word.slice(0, 5))));
+  const membership = words.some(word =>
+    /^(есть|состо|вход|включ|принадлеж)/.test(word)
+  );
+  const names = Array.from(new Set(window.serverData.templates));
+  const matches = names
+    .map(name => {
+      const text = name.toLowerCase().replace(/ё/g, 'е');
+      const score = terms.filter(term => text.includes(term)).length;
+      return {
+        name,
+        score: score + (membership && /элемент[ы]? области/.test(text) ? 2 : 0)
+      };
+    })
+    .filter(template => template.score > 0)
+    .sort((a, b) => b.score - a.score);
+  return matches.length
+    ? matches.slice(0, 16).map(template => template.name)
+    : names.slice(0, 250);
+}
+
+export async function requestChatReply(messages: ChatMessage[]) {
+  const endpoint = window.serverData.llmChatUrl;
+  if (!endpoint) {
+    throw new Error('Чат с моделью пока не подключён на сервере.');
+  }
+  const templates = findChatTemplates(messages);
+  const candidates = await Promise.all(
+    templates.map(async (name, index) => {
+      const description =
+        index < 3
+          ? await requestDictionaryItemDescription(name, 2500)
+          : undefined;
+      return {
+        name,
+        description: description
+          ? Array.from(description)
+              .slice(0, 600)
+              .join('')
+          : ''
+      };
+    })
+  );
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      messages: getChatMessages(messages),
+      candidates
+    })
+  });
+  let result: { reply?: unknown } | null;
+  try {
+    result = (await response.json()) as { reply?: unknown } | null;
+  } catch (err) {
+    if (!response.ok) throw new Error('Сервер не смог обработать сообщение.');
+    throw new Error('Сервер вернул ответ в неизвестном формате.');
+  }
+  if (!response.ok) {
+    throw new Error(
+      result && typeof result.reply === 'string'
+        ? result.reply
+        : 'Сервер не смог обработать сообщение.'
+    );
+  }
+  if (!result || typeof result.reply !== 'string') {
+    throw new Error('Сервер вернул ответ в неизвестном формате.');
+  }
+  const references = (result.reply.match(/\[\d+\]/g) || [])
+    .map(reference => templates[Number(reference.slice(1, -1)) - 1])
+    .filter(Boolean);
+  return { content: result.reply, templates: Array.from(new Set(references)) };
 }
 
 async function requestBuildOntologyInternal(
@@ -226,98 +263,6 @@ export async function requestBuildOntology(text: string, title: string) {
 
 export async function requestValidateOntology(text: string, title: string) {
   return requestBuildOntologyInternal(text, title, false);
-}
-
-function stripCodeFence(text: string) {
-  return text
-    .trim()
-    .replace(/^```(?:prolog|text)?\s*\n?/, '')
-    .replace(/\n?```$/, '')
-    .trim();
-}
-
-/*
- * Ядро возвращает полный лог разбора: десятки строк «Команда выполнена
- * успешно» и каскад «Неизвестное слово» ещё до объявления областей.
- * Модели нужна строка с местом ошибки, иначе она правит не то.
- * Проверено на логах прогона 01.12.2026 (ezop-system/docs/react/llm-playground/scenarios.md).
- */
-const validationNoise = [
-  /^curcnpt_id:/,
-  /^Результат:/,
-  /^Команда выполнена успешно/,
-  /^Неверная команда/,
-  /^Входное выражение неправильно/,
-  /^Построен новый дескриптор/,
-  /^Введены определяющие соотношения/,
-  /^Область .* стала подобластью/,
-  /^Построение равенства/,
-  /стал элементом области/
-];
-
-function compactValidationError(message: string) {
-  const lines = message
-    .replace(/\r/g, '')
-    .split('\n')
-    .map(line => line.trim())
-    .filter(line => line != '');
-
-  const position = lines.filter(line =>
-    /Возможная ошибка в слове .+ на \d+ месте/.test(line)
-  );
-  if (position.length) return position[position.length - 1];
-
-  const unknown = lines.filter(line => line.startsWith('>>')).slice(0, 3);
-  if (unknown.length) return unknown.join('\n');
-
-  const meaningful = lines.filter(
-    line => !validationNoise.some(pattern => pattern.test(line))
-  );
-  const tail = meaningful.slice(-2).join('\n');
-  return tail.length > 500 ? tail.slice(-500) : tail;
-}
-
-export async function requestChatFormalization(messages: ChatMessage[]) {
-  let conversation = messages.slice();
-  let lastValidationError = '';
-  const maxAttempts = 5;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    let reply: string;
-    try {
-      reply = stripCodeFence(await requestChatReply(conversation));
-    } catch (err) {
-      if (lastValidationError) {
-        throw new Error(
-          `${err.message}\nПоследняя ошибка проверки Prolog: ${lastValidationError}`
-        );
-      }
-      throw err;
-    }
-    if (!reply) throw new Error('Помощник вернул пустую формализацию.');
-
-    try {
-      await requestValidateOntology(
-        reply,
-        window.serverData.ontology.title || 'Проверка формализации'
-      );
-      return reply;
-    } catch (err) {
-      if (!(err instanceof OntologyBuildError)) throw err;
-      lastValidationError =
-        err.message || 'Ядро Prolog отклонило формализацию.';
-      const validationError = compactValidationError(lastValidationError);
-      conversation = messages.concat(
-        { role: 'assistant', content: reply },
-        {
-          role: 'user',
-          content: `Проверка ядром Prolog завершилась ошибкой:\n${validationError}\nИсправь текст онтологии и верни его целиком, без пояснений.`
-        }
-      );
-    }
-  }
-  throw new Error(
-    `Prolog не принял формализацию за ${maxAttempts} попыток. Последняя ошибка: ${lastValidationError}`
-  );
 }
 
 async function requestSaveProlog(text: string, title: string, inset: string) {

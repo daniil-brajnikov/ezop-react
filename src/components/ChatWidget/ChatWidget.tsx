@@ -1,16 +1,15 @@
 import React, { FC, FormEvent, KeyboardEvent, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Dispatch } from 'redux';
 import styles from './style.scss';
+import { ChatMessage, requestChatReply } from '../../redux/helpers/request';
 import {
-  ChatMessage,
-  requestChatFormalization
-} from '../../redux/helpers/request';
-import { ontologyFsa } from '../../redux/modules/ontology';
-import { RootState } from '../../redux/types';
+  dictionaryFsa,
+  setItemDescription
+} from '../../redux/modules/dictionary';
+import { AppDispatch, RootState } from '../../redux/types';
 
 const ChatWidget: FC = () => {
-  const dispatch: Dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const templatesStatus = useSelector(
     (state: RootState) => state.dictionary.templatesStatus
   );
@@ -35,12 +34,11 @@ const ChatWidget: FC = () => {
     setSending(true);
 
     try {
-      const reply = await requestChatFormalization(nextMessages);
+      const reply = await requestChatReply(nextMessages);
       setMessages(
         nextMessages.concat({
           role: 'assistant',
-          content: reply,
-          ontologyText: reply
+          ...reply
         })
       );
     } catch (err) {
@@ -94,8 +92,8 @@ const ChatWidget: FC = () => {
         <div className={styles.messages} aria-live="polite">
           {messages.length === 0 && (
             <div className={styles.welcome}>
-              Опишите задачу. Помощник составит онтологию из доступных шаблонов
-              и проверит её ядром Prolog.
+              Спросите, как записать что-нибудь на ЭЗОП. Например: «Как
+              написать, что в команде есть игроки?»
             </div>
           )}
           {messages.map((message, index) => (
@@ -108,22 +106,21 @@ const ChatWidget: FC = () => {
               }
             >
               {message.content}
-              {message.ontologyText && window.serverData.ontology.isDraft && (
+              {message.templates?.map(template => (
                 <button
+                  key={template}
                   className={styles.apply}
                   type="button"
+                  title="Показать описание в словаре"
                   onClick={() => {
-                    dispatch(
-                      ontologyFsa.setValue(message.ontologyText as string)
-                    );
-                    dispatch(ontologyFsa.setStatus('idle'));
-                    dispatch(ontologyFsa.setStatusText('Черновик'));
+                    dispatch(dictionaryFsa.openDictionary());
+                    dispatch(setItemDescription(template));
                     setOpen(false);
                   }}
                 >
-                  Перенести в онтологию
+                  {template}
                 </button>
-              )}
+              ))}
             </div>
           ))}
           {sending && <div className={styles.typing}>Помощник отвечает…</div>}
@@ -142,7 +139,7 @@ const ChatWidget: FC = () => {
             value={draft}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Опишите задачу для онтологии…"
+            placeholder="Что вы хотите записать на ЭЗОП?"
             aria-label="Сообщение помощнику"
             rows={2}
           />
