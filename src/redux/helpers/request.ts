@@ -91,10 +91,7 @@ export async function requestRunCommand(cmd: string) {
   return [answerPart, logsPart];
 }
 
-export async function requestDictionaryItemDescription(
-  itemName: string,
-  timeoutMs = 15000
-) {
+export async function requestDictionaryItemDescription(itemName: string) {
   const formData = new FormData();
   formData.append('menu_item', 'tmpl_left_display');
   formData.append('explorer_selected_left', itemName);
@@ -106,7 +103,7 @@ export async function requestDictionaryItemDescription(
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const res = await fetch(`/ezop/exe/editor.exe`, {
       method: 'POST',
@@ -165,9 +162,7 @@ export async function requestChatReply(messages: ChatMessage[]) {
   const candidates = await Promise.all(
     templates.map(async (name, index) => {
       const description =
-        index < 3
-          ? await requestDictionaryItemDescription(name, 2500)
-          : undefined;
+        index < 3 ? await requestDictionaryItemDescription(name) : undefined;
       return {
         name,
         description: description
