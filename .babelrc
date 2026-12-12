@@ -10,7 +10,6 @@
     ],
     "plugins": [
         "@babel/proposal-class-properties",
-        "@babel/proposal-object-rest-spread",
-        "@babel/plugin-transform-react-jsx-source" // TODO: Separate it to dev and prod build
+        "@babel/proposal-object-rest-spread"
     ]
 }
