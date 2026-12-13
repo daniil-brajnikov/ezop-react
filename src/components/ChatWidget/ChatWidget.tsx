@@ -2,16 +2,13 @@ import React, { FC, FormEvent, KeyboardEvent, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import styles from './style.scss';
 import { ChatMessage, requestChatReply } from '../../redux/helpers/request';
-import {
-  dictionaryFsa,
-  setItemDescription
-} from '../../redux/modules/dictionary';
+import { dictionaryFsa } from '../../redux/modules/dictionary';
 import { AppDispatch, RootState } from '../../redux/types';
 
 const ChatWidget: FC = () => {
   const dispatch = useDispatch<AppDispatch>();
-  const templatesStatus = useSelector(
-    (state: RootState) => state.dictionary.templatesStatus
+  const { items, templatesStatus } = useSelector(
+    (state: RootState) => state.dictionary
   );
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
@@ -34,7 +31,7 @@ const ChatWidget: FC = () => {
     setSending(true);
 
     try {
-      const reply = await requestChatReply(nextMessages);
+      const reply = await requestChatReply(nextMessages, items);
       setMessages(
         nextMessages.concat({
           role: 'assistant',
@@ -105,19 +102,25 @@ const ChatWidget: FC = () => {
               }
             >
               {message.content}
-              {message.templates?.map(template => (
+              {message.templates?.map((template, index) => (
                 <button
-                  key={template}
+                  key={index}
                   className={styles.apply}
                   type="button"
                   title="Показать описание в словаре"
+                  disabled={templatesStatus !== 'ready'}
                   onClick={() => {
                     dispatch(dictionaryFsa.openDictionary());
-                    dispatch(setItemDescription(template));
+                    const item = items.find(
+                      entry =>
+                        entry.name === template.name &&
+                        entry.description === template.description
+                    );
+                    dispatch(dictionaryFsa.selectItem(item ?? template));
                     setOpen(false);
                   }}
                 >
-                  {template}
+                  {template.name}
                 </button>
               ))}
             </div>

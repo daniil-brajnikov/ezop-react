@@ -1,3 +1,5 @@
+import { DictionaryEntry } from '../../global';
+
 function strip(html: string) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   return doc.body.textContent || '';
@@ -32,7 +34,7 @@ export async function parseResponse(response?: Response) {
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
-  templates?: string[];
+  templates?: DictionaryEntry[];
 }
 
 class OntologyBuildError extends Error {}
@@ -91,21 +93,17 @@ export async function requestRunCommand(cmd: string) {
   return [answerPart, logsPart];
 }
 
-export async function requestChatReply(messages: ChatMessage[]) {
+export async function requestChatReply(
+  messages: ChatMessage[],
+  candidates: DictionaryEntry[]
+) {
   const endpoint = window.serverData.llmChatUrl;
   if (!endpoint) {
     throw new Error('Чат с моделью пока не подключён на сервере.');
   }
-  const templates = window.serverData.templates.slice();
-  if (!templates.length) {
+  if (!candidates.length) {
     throw new Error('В словаре активной среды нет шаблонов.');
   }
-  const descriptions = window.serverData.templateDescriptions;
-  if (!descriptions) throw new Error('Словарь ещё не загружен.');
-  const candidates = templates.map(name => ({
-    name,
-    description: descriptions[name]
-  }));
 
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -134,7 +132,7 @@ export async function requestChatReply(messages: ChatMessage[]) {
     throw new Error('Сервер вернул ответ в неизвестном формате.');
   }
   const references = (result.reply.match(/\[\d+\]/g) || [])
-    .map(reference => templates[Number(reference.slice(1, -1)) - 1])
+    .map(reference => candidates[Number(reference.slice(1, -1)) - 1])
     .filter(Boolean);
   return { content: result.reply, templates: Array.from(new Set(references)) };
 }

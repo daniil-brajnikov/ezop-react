@@ -59,11 +59,10 @@ const AutocompleteEditor: FC<EditorProps> = ({
       trigger={{
         ':': {
           dataProvider: (token: string) => {
-            return token === ''
-              ? dictionary
-              : dictionary.filter((word: string) =>
-                  word.toLowerCase().includes(token.toLowerCase())
-                );
+            const query = token.toLowerCase();
+            return Array.from(
+              new Set(dictionary.map(item => item.name))
+            ).filter(name => name.toLowerCase().includes(query));
           },
           component: Item,
           output: (name: string) => name

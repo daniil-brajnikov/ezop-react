@@ -2,7 +2,8 @@ import { connect } from 'react-redux';
 import { RootState } from '../redux/types';
 import Dictionary from '../components/Dictionary/Dictionary';
 import { AppDispatch } from '../redux/types';
-import { dictionaryFsa, setItemDescription } from '../redux/modules/dictionary';
+import { dictionaryFsa } from '../redux/modules/dictionary';
+import { DictionaryEntry } from '../global';
 import { queryFsa } from '../redux/modules/query';
 
 const mapState = (state: RootState) => {
@@ -22,8 +23,8 @@ const mapDispatch = (dispatch: AppDispatch) => ({
   onCollapseClick: () => {
     dispatch(dictionaryFsa.closeDictionary());
   },
-  onItemClick: (name: string) => {
-    dispatch(setItemDescription(name));
+  onItemClick: (item: DictionaryEntry) => {
+    dispatch(dictionaryFsa.selectItem(item));
   },
   onApplyButtonClick: (newValue: string) => {
     dispatch(queryFsa.setValue(newValue));

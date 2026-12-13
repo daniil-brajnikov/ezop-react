@@ -79,6 +79,7 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
     let status: ExecutionStatus;
     try {
       logs = await requestBuildOntology(value, name);
+      window.refreshTemplates?.();
       status = 'success';
       statusText = 'Онтология построена';
     } catch (err) {

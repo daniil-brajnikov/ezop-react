@@ -5,27 +5,25 @@ import App from './App/App';
 import { dictionaryFsa } from '../redux/modules/dictionary';
 
 const store = configureStore();
+let activeRequest: Window['templatesPromise'];
 function receiveTemplates(promise: NonNullable<Window['templatesPromise']>) {
+  activeRequest = promise;
   promise.then(result => {
-    if (result.error || !result.templates || !result.descriptions) {
+    if (activeRequest !== promise) return;
+    if (result.error || !result.templates) {
       store.dispatch(dictionaryFsa.setTemplatesError());
     } else {
-      window.serverData.templates = result.templates;
-      window.serverData.templateDescriptions = result.descriptions;
       store.dispatch(dictionaryFsa.setTemplates(result.templates));
     }
   });
 }
 if (window.templatesPromise) receiveTemplates(window.templatesPromise);
-window.retryTemplates = () => {
-  if (
-    !window.loadTemplates ||
-    store.getState().dictionary.templatesStatus !== 'error'
-  )
-    return;
+window.refreshTemplates = () => {
+  if (!window.loadTemplates) return;
   store.dispatch(dictionaryFsa.setTemplatesLoading());
   receiveTemplates(window.loadTemplates());
 };
+window.retryTemplates = window.refreshTemplates;
 
 export default class Root extends Component {
   render() {

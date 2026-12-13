@@ -1,4 +1,7 @@
-export {};
+export interface DictionaryEntry {
+  name: string;
+  description: string;
+}
 
 interface Ontology {
   title: string;
@@ -15,14 +18,11 @@ interface ServerData {
   env_id: string;
   group_id: string;
   ontology: Ontology;
-  templates: string[];
-  templateDescriptions?: Record<string, string>;
   llmChatUrl?: string;
 }
 
 interface TemplateResult {
-  templates?: string[];
-  descriptions?: Record<string, string>;
+  templates?: DictionaryEntry[];
   error?: boolean;
 }
 
@@ -31,6 +31,7 @@ declare global {
     serverData: ServerData;
     templatesPromise?: Promise<TemplateResult>;
     loadTemplates?: () => Promise<TemplateResult>;
+    refreshTemplates?: () => void;
     retryTemplates?: () => void;
   }
 }

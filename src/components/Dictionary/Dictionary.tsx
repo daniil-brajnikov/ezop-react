@@ -10,17 +10,18 @@ import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
 import Header from '../Header/Header';
 import Button from '../Button/Button';
+import { DictionaryEntry } from '../../global';
 
 interface Props {
-  items: string[];
+  items: DictionaryEntry[];
   templatesStatus: 'loading' | 'ready' | 'error';
   isOpen: boolean;
   value: string;
   className?: string;
-  selection?: { name: string };
+  selection?: DictionaryEntry;
   description: string;
   onCollapseClick?(): void;
-  onItemClick(name: string): void;
+  onItemClick(item: DictionaryEntry): void;
   onApplyButtonClick(value: string): void;
 }
 
@@ -37,26 +38,28 @@ const Dictionary: FC<Props> = ({
   onApplyButtonClick
 }) => {
   const [search, setSearch] = useState('');
-  const descriptions = window.serverData.templateDescriptions;
   const listRef = useRef<HTMLSelectElement>(null);
 
   useLayoutEffect(() => {
     if (!selection) return;
-    const { name } = selection;
-    const text = [name, descriptions?.[name] || ''].join('\n').toLowerCase();
+    const text = `${selection.name}\n${selection.description}`.toLowerCase();
     setSearch(previous =>
       text.includes(previous.trim().toLowerCase()) ? previous : ''
     );
-  }, [selection, descriptions]);
+  }, [selection]);
 
   const query = search.trim().toLowerCase();
-  const filteredItems = items.filter(item =>
-    `${item}\n${descriptions?.[item] || ''}`.toLowerCase().includes(query)
-  );
+  const filteredItems = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) =>
+      `${item.name}\n${item.description}`.toLowerCase().includes(query)
+    );
+  const selectedIndex = selection ? items.indexOf(selection) : -1;
   useLayoutEffect(() => {
     const list = listRef.current;
     const option = list?.selectedOptions[0];
-    if (!isOpen || !list || !option || option.value !== selection?.name) return;
+    if (!isOpen || !list || !option || option.value !== String(selectedIndex))
+      return;
     const row = option.getBoundingClientRect();
     const viewport = list.getBoundingClientRect();
     if (row.top < viewport.top) {
@@ -64,17 +67,17 @@ const Dictionary: FC<Props> = ({
     } else if (row.bottom > viewport.bottom) {
       list.scrollTop += row.bottom - viewport.bottom;
     }
-  }, [isOpen, search, selection, templatesStatus]);
+  }, [isOpen, search, selectedIndex, templatesStatus]);
 
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
-    onItemClick(event.target.value);
+    if (event.target.value !== '')
+      onItemClick(items[Number(event.target.value)]);
   };
   const handleApplyClick = () => {
-    const name = description
-      .split('Типы аргументов:')[0]
-      .split('Текст:')[1]
-      .trim();
-    onApplyButtonClick(value === '' ? name : value + '\n' + name);
+    if (!selection) return;
+    onApplyButtonClick(
+      value === '' ? selection.name : value + '\n' + selection.name
+    );
   };
 
   return items ? (
@@ -115,17 +118,17 @@ const Dictionary: FC<Props> = ({
             size={8}
             aria-label="Шаблоны словаря"
             value={
-              filteredItems.includes(selection?.name ?? '')
-                ? selection?.name ?? ''
+              filteredItems.some(({ index }) => index === selectedIndex)
+                ? String(selectedIndex)
                 : ''
             }
             className={styles.items}
             onChange={handleValueChange}
           >
             <option value="" hidden />
-            {filteredItems.map(item => (
-              <option value={item} key={item}>
-                {item}
+            {filteredItems.map(({ item, index }) => (
+              <option value={index} key={index} title={item.description}>
+                {item.name}
               </option>
             ))}
           </select>
@@ -138,7 +141,7 @@ const Dictionary: FC<Props> = ({
           <Button
             className={styles.button}
             title="Применить шаблон"
-            isDisabled={!description.includes('\n')}
+            isDisabled={selectedIndex < 0}
             onClick={handleApplyClick}
           >
             <div>Применить шаблон</div>
