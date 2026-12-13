@@ -23,7 +23,7 @@ const mapDispatch = (dispatch: AppDispatch) => ({
   onCollapseClick: () => {
     dispatch(dictionaryFsa.closeDictionary());
   },
-  onItemClick: (item: DictionaryEntry) => {
+  onItemClick: (item?: DictionaryEntry) => {
     dispatch(dictionaryFsa.selectItem(item));
   },
   onApplyButtonClick: (newValue: string) => {

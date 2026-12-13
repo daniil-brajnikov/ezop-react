@@ -6,7 +6,9 @@ export const fsa = {
   openDictionary: createAction('DICTIONARY/OPEN')<undefined>(),
   closeDictionary: createAction('DICTIONARY/CLOSE')<undefined>(),
   toggleDictionary: createAction('DICTIONARY/TOGGLE')<undefined>(),
-  selectItem: createAction('DICTIONARY/SELECT_ITEM')<DictionaryEntry>(),
+  selectItem: createAction('DICTIONARY/SELECT_ITEM')<
+    DictionaryEntry | undefined
+  >(),
   setTemplates: createAction('DICTIONARY/SET_TEMPLATES')<DictionaryEntry[]>(),
   setTemplatesError: createAction('DICTIONARY/TEMPLATES_ERROR')<undefined>(),
   setTemplatesLoading: createAction('DICTIONARY/TEMPLATES_LOADING')<undefined>()

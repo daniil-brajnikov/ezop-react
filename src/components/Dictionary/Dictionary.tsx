@@ -28,7 +28,7 @@ interface Props {
   selection?: DictionaryEntry;
   description: string;
   onCollapseClick?(): void;
-  onItemClick(item: DictionaryEntry): void;
+  onItemClick(item?: DictionaryEntry): void;
   onApplyButtonClick(value: string): void;
 }
 
@@ -52,6 +52,7 @@ const Dictionary: FC<Props> = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const sourceButtonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLSelectElement>(null);
+  const pressedSelection = useRef('');
 
   useLayoutEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -263,6 +264,30 @@ const Dictionary: FC<Props> = ({
             value={selectionVisible ? String(selectedIndex) : ''}
             className={styles.items}
             onChange={handleValueChange}
+            onMouseDown={event => {
+              const list = event.currentTarget;
+              const row = list.selectedOptions[0]?.getBoundingClientRect();
+              const viewport = list.getBoundingClientRect();
+              pressedSelection.current =
+                event.button === 0 &&
+                selectionVisible &&
+                row &&
+                event.clientY >= Math.max(row.top, viewport.top) &&
+                event.clientY < Math.min(row.bottom, viewport.bottom) &&
+                event.clientX >= viewport.left &&
+                event.clientX < viewport.left + list.clientWidth
+                  ? list.value
+                  : '';
+            }}
+            onClick={event => {
+              if (
+                event.detail &&
+                pressedSelection.current === event.currentTarget.value &&
+                pressedSelection.current
+              )
+                onItemClick();
+              pressedSelection.current = '';
+            }}
           >
             <option value="" hidden />
             {sources.map(({ id, label }) => {
@@ -281,22 +306,21 @@ const Dictionary: FC<Props> = ({
           </select>
         </>
       )}
-      <div>
-        <Header name="Описание шаблона" />
-        <div className={styles.description}>
-          {!selection || selectionVisible ? description : ''}
-        </div>
+      {selectionVisible && (
         <div>
-          <Button
-            className={styles.button}
-            title="Применить шаблон"
-            isDisabled={!selectionVisible}
-            onClick={handleApplyClick}
-          >
-            <div>Применить шаблон</div>
-          </Button>
+          <Header name="Описание шаблона" />
+          <div className={styles.description}>{description}</div>
+          <div>
+            <Button
+              className={styles.button}
+              title="Применить шаблон"
+              onClick={handleApplyClick}
+            >
+              <div>Применить шаблон</div>
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   ) : null;
 };
