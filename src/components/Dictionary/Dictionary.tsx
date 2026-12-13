@@ -12,6 +12,14 @@ import Header from '../Header/Header';
 import Button from '../Button/Button';
 import { DictionaryEntry, DictionarySource } from '../../global';
 
+// The DOM library in TypeScript 3.7 predates ResizeObserver.
+declare const ResizeObserver: {
+  new (callback: () => void): {
+    observe(target: Element): void;
+    disconnect(): void;
+  };
+};
+
 const sources: { id: DictionarySource; label: string }[] = [
   { id: 'kernel', label: 'Ядро' },
   { id: 'current', label: 'Текущая онтология' },
@@ -52,7 +60,9 @@ const Dictionary: FC<Props> = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const sourceButtonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLSelectElement>(null);
-  const pressedSelection = useRef('');
+  const pressedSelection = useRef<{ value: string; scrollTop: number }>();
+  const scrollAfterDeselect = useRef<number>();
+  const previousDescription = useRef('');
 
   useLayoutEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -100,6 +110,9 @@ const Dictionary: FC<Props> = ({
   const selectionVisible = filteredItems.some(
     ({ index }) => index === selectedIndex
   );
+  useLayoutEffect(() => {
+    if (selectionVisible) previousDescription.current = description;
+  }, [selectionVisible, description]);
   const renderItem = ({
     item,
     index
@@ -113,16 +126,39 @@ const Dictionary: FC<Props> = ({
   );
   useLayoutEffect(() => {
     const list = listRef.current;
-    const option = list?.selectedOptions[0];
-    if (!isOpen || !list || !option || option.value !== String(selectedIndex))
+    const scrollTop = scrollAfterDeselect.current;
+    scrollAfterDeselect.current = undefined;
+    if (!isOpen || !list) return;
+
+    const option = list.selectedOptions[0];
+    if (scrollTop === undefined && option?.value !== String(selectedIndex))
       return;
-    const row = option.getBoundingClientRect();
-    const viewport = list.getBoundingClientRect();
-    if (row.top < viewport.top) {
-      list.scrollTop += row.top - viewport.top;
-    } else if (row.bottom > viewport.bottom) {
-      list.scrollTop += row.bottom - viewport.bottom;
-    }
+
+    const adjustScroll = () => {
+      if (scrollTop !== undefined) {
+        list.scrollTop = scrollTop;
+        return;
+      }
+      if (!option) return;
+      const row = option.getBoundingClientRect();
+      const viewport = list.getBoundingClientRect();
+      if (row.top < viewport.top) {
+        list.scrollTop += row.top - viewport.top;
+      } else if (row.bottom > viewport.bottom) {
+        list.scrollTop += row.bottom - viewport.bottom;
+      }
+    };
+
+    adjustScroll();
+    if (typeof ResizeObserver === 'undefined') return;
+    // The native list can move its viewport as the description panel animates.
+    const observer = new ResizeObserver(adjustScroll);
+    observer.observe(list);
+    const timeout = window.setTimeout(() => observer.disconnect(), 250);
+    return () => {
+      window.clearTimeout(timeout);
+      observer.disconnect();
+    };
   }, [isOpen, search, hiddenSources, selectedIndex, templatesStatus]);
 
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
@@ -276,17 +312,20 @@ const Dictionary: FC<Props> = ({
                 event.clientY < Math.min(row.bottom, viewport.bottom) &&
                 event.clientX >= viewport.left &&
                 event.clientX < viewport.left + list.clientWidth
-                  ? list.value
-                  : '';
+                  ? { value: list.value, scrollTop: list.scrollTop }
+                  : undefined;
             }}
             onClick={event => {
+              const pressed = pressedSelection.current;
+              pressedSelection.current = undefined;
               if (
                 event.detail &&
-                pressedSelection.current === event.currentTarget.value &&
-                pressedSelection.current
-              )
+                pressed &&
+                pressed.value === event.currentTarget.value
+              ) {
+                scrollAfterDeselect.current = pressed.scrollTop;
                 onItemClick();
-              pressedSelection.current = '';
+              }
             }}
           >
             <option value="" hidden />
@@ -306,21 +345,26 @@ const Dictionary: FC<Props> = ({
           </select>
         </>
       )}
-      {selectionVisible && (
-        <div>
-          <Header name="Описание шаблона" />
-          <div className={styles.description}>{description}</div>
-          <div>
-            <Button
-              className={styles.button}
-              title="Применить шаблон"
-              onClick={handleApplyClick}
-            >
-              <div>Применить шаблон</div>
-            </Button>
+      <div className={styles.details} aria-hidden={!selectionVisible}>
+        <div className={styles.detailsClip}>
+          <div className={styles.detailsContent}>
+            <Header name="Описание шаблона" />
+            <div className={styles.description}>
+              {selectionVisible ? description : previousDescription.current}
+            </div>
+            <div>
+              <Button
+                className={styles.button}
+                title="Применить шаблон"
+                isDisabled={!selectionVisible}
+                onClick={handleApplyClick}
+              >
+                <div>Применить шаблон</div>
+              </Button>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   ) : null;
 };

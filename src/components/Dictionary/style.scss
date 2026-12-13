@@ -149,6 +149,39 @@
   white-space: pre-line;
 }
 
+.details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 180ms ease;
+
+  &[aria-hidden='false'] {
+    grid-template-rows: 1fr;
+  }
+}
+
+.detailsClip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.detailsContent {
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: transform 180ms ease, visibility 0s 180ms;
+
+  .details[aria-hidden='false'] & {
+    visibility: visible;
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .details, .detailsContent {
+    transition: none;
+  }
+}
+
 .button {
   background: $successColor;
   color: $auxColor;

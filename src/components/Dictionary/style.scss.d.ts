@@ -3,6 +3,9 @@ declare namespace StyleScssModule {
     button: string;
     closed: string;
     description: string;
+    details: string;
+    detailsClip: string;
+    detailsContent: string;
     items: string;
     main: string;
     search: string;
