@@ -1,6 +1,10 @@
+export type DictionarySource = 'kernel' | 'current' | 'environment' | 'other';
+
 export interface DictionaryEntry {
   name: string;
   description: string;
+  source?: DictionarySource;
+  sourceName?: string;
 }
 
 interface Ontology {

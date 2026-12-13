@@ -10,7 +10,14 @@ import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
 import Header from '../Header/Header';
 import Button from '../Button/Button';
-import { DictionaryEntry } from '../../global';
+import { DictionaryEntry, DictionarySource } from '../../global';
+
+const sources: { id: DictionarySource; label: string }[] = [
+  { id: 'kernel', label: 'Ядро' },
+  { id: 'current', label: 'Текущая онтология' },
+  { id: 'environment', label: 'Среда' },
+  { id: 'other', label: 'Другие онтологии' }
+];
 
 interface Props {
   items: DictionaryEntry[];
@@ -38,7 +45,28 @@ const Dictionary: FC<Props> = ({
   onApplyButtonClick
 }) => {
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [sourcesOpen, setSourcesOpen] = useState(false);
+  const [hiddenSources, setHiddenSources] = useState<DictionarySource[]>([]);
+  const sourceFilterRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const sourceButtonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLSelectElement>(null);
+
+  useLayoutEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
+
+  useLayoutEffect(() => {
+    if (!sourcesOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!sourceFilterRef.current?.contains(event.target as Node))
+        setSourcesOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () =>
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [sourcesOpen]);
 
   useLayoutEffect(() => {
     if (!selection) return;
@@ -46,15 +74,42 @@ const Dictionary: FC<Props> = ({
     setSearch(previous =>
       text.includes(previous.trim().toLowerCase()) ? previous : ''
     );
+    const source = selection.source;
+    if (source)
+      setHiddenSources(previous =>
+        previous.includes(source)
+          ? previous.filter(hidden => hidden !== source)
+          : previous
+      );
   }, [selection]);
 
   const query = search.trim().toLowerCase();
+  const sourceCounts = { kernel: 0, current: 0, environment: 0, other: 0 };
+  items.forEach(item => {
+    if (item.source) sourceCounts[item.source] += 1;
+  });
   const filteredItems = items
     .map((item, index) => ({ item, index }))
-    .filter(({ item }) =>
-      `${item.name}\n${item.description}`.toLowerCase().includes(query)
+    .filter(
+      ({ item }) =>
+        (!item.source || !hiddenSources.includes(item.source)) &&
+        `${item.name}\n${item.description}`.toLowerCase().includes(query)
     );
   const selectedIndex = selection ? items.indexOf(selection) : -1;
+  const selectionVisible = filteredItems.some(
+    ({ index }) => index === selectedIndex
+  );
+  const renderItem = ({
+    item,
+    index
+  }: {
+    item: DictionaryEntry;
+    index: number;
+  }) => (
+    <option value={index} key={index} title={item.description}>
+      {item.sourceName ? `${item.name} · ${item.sourceName}` : item.name}
+    </option>
+  );
   useLayoutEffect(() => {
     const list = listRef.current;
     const option = list?.selectedOptions[0];
@@ -67,7 +122,7 @@ const Dictionary: FC<Props> = ({
     } else if (row.bottom > viewport.bottom) {
       list.scrollTop += row.bottom - viewport.bottom;
     }
-  }, [isOpen, search, selectedIndex, templatesStatus]);
+  }, [isOpen, search, hiddenSources, selectedIndex, templatesStatus]);
 
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
     if (event.target.value !== '')
@@ -105,7 +160,94 @@ const Dictionary: FC<Props> = ({
       )}
       {templatesStatus === 'ready' && (
         <>
+          <div className={styles.toolbar}>
+            <div
+              className={styles.sourceFilter}
+              ref={sourceFilterRef}
+              onBlur={event => {
+                if (
+                  event.relatedTarget &&
+                  !event.currentTarget.contains(event.relatedTarget as Node)
+                )
+                  setSourcesOpen(false);
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && sourcesOpen) {
+                  setSourcesOpen(false);
+                  sourceButtonRef.current?.focus();
+                }
+              }}
+            >
+              <button
+                type="button"
+                ref={sourceButtonRef}
+                aria-expanded={sourcesOpen}
+                aria-controls="dictionary-sources"
+                onClick={() => setSourcesOpen(!sourcesOpen)}
+              >
+                Источники ▾
+              </button>
+              <div
+                id="dictionary-sources"
+                className={styles.sourceOptions}
+                hidden={!sourcesOpen}
+              >
+                {sources.map(({ id, label }) => (
+                  <label key={id}>
+                    <input
+                      type="checkbox"
+                      checked={!hiddenSources.includes(id)}
+                      onChange={() =>
+                        setHiddenSources(previous =>
+                          previous.includes(id)
+                            ? previous.filter(source => source !== id)
+                            : [...previous, id]
+                        )
+                      }
+                    />
+                    {label} <span>{sourceCounts[id]}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Поиск по словарю"
+              title="Поиск по словарю"
+              aria-expanded={searchOpen}
+              aria-controls="dictionary-search"
+              onClick={() => {
+                setSearchOpen(!searchOpen);
+                if (searchOpen) setSearch('');
+              }}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <circle
+                  cx="7"
+                  cy="7"
+                  r="4.25"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+                <path
+                  d="m10 10 3.5 3.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                />
+              </svg>
+            </button>
+          </div>
           <input
+            id="dictionary-search"
+            className={styles.search}
+            ref={searchRef}
+            hidden={!searchOpen}
             type="search"
             aria-label="Поиск по шаблонам и пояснениям"
             placeholder="Поиск по шаблонам и пояснениям"
@@ -117,31 +259,37 @@ const Dictionary: FC<Props> = ({
             ref={listRef}
             size={8}
             aria-label="Шаблоны словаря"
-            value={
-              filteredItems.some(({ index }) => index === selectedIndex)
-                ? String(selectedIndex)
-                : ''
-            }
+            value={selectionVisible ? String(selectedIndex) : ''}
             className={styles.items}
             onChange={handleValueChange}
           >
             <option value="" hidden />
-            {filteredItems.map(({ item, index }) => (
-              <option value={index} key={index} title={item.description}>
-                {item.name}
-              </option>
-            ))}
+            {sources.map(({ id, label }) => {
+              const entries = filteredItems.filter(
+                ({ item }) => item.source === id
+              );
+              return (
+                entries.length > 0 && (
+                  <optgroup key={id} label={label}>
+                    {entries.map(renderItem)}
+                  </optgroup>
+                )
+              );
+            })}
+            {filteredItems.filter(({ item }) => !item.source).map(renderItem)}
           </select>
         </>
       )}
       <div>
         <Header name="Описание шаблона" />
-        <div className={styles.description}>{description}</div>
+        <div className={styles.description}>
+          {!selection || selectionVisible ? description : ''}
+        </div>
         <div>
           <Button
             className={styles.button}
             title="Применить шаблон"
-            isDisabled={selectedIndex < 0}
+            isDisabled={!selectionVisible}
             onClick={handleApplyClick}
           >
             <div>Применить шаблон</div>
