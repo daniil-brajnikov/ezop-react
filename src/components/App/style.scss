@@ -23,9 +23,9 @@
     min-width: 0;
     margin-right: 12px;
     position: sticky;
-    top: 64px;
-    max-height: calc(100vh - 64px);
-    max-height: calc(100dvh - 64px);
+    top: 0;
+    max-height: calc(100vh - var(--dictionary-offset, 64px));
+    max-height: calc(100dvh - var(--dictionary-offset, 64px));
     transition: margin-left 750ms ease;
 }
 

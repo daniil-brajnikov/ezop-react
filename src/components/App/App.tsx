@@ -1,4 +1,4 @@
-import React, { FC } from 'react';
+import React, { FC, useLayoutEffect, useRef } from 'react';
 import QueryBox from '../../containers/QueryBox';
 import styles from './style.scss';
 import PageHeader from '../../containers/PageHeader';
@@ -11,12 +11,34 @@ import ChatWidget from '../ChatWidget/ChatWidget';
 import OperationGuard from '../OperationGuard/OperationGuard';
 
 const App: FC = () => {
+  const layoutRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const layout = layoutRef.current;
+    if (!layout) return;
+
+    const updateDictionaryHeight = () => {
+      const top = Math.max(0, layout.getBoundingClientRect().top);
+      layout.style.setProperty('--dictionary-offset', `${top}px`);
+    };
+
+    updateDictionaryHeight();
+    window.addEventListener('scroll', updateDictionaryHeight, {
+      passive: true
+    });
+    window.addEventListener('resize', updateDictionaryHeight);
+    return () => {
+      window.removeEventListener('scroll', updateDictionaryHeight);
+      window.removeEventListener('resize', updateDictionaryHeight);
+    };
+  }, []);
+
   return (
     <div className={styles.main}>
       <OperationGuard />
       <PageHeader />
       <ChatWidget />
-      <div className={styles.layout}>
+      <div className={styles.layout} ref={layoutRef}>
         <Dictionary className={styles.dictionary} />
         <div className={styles.blockLayout}>
           <div className={styles.block}>
