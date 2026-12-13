@@ -52,7 +52,7 @@
 .description {
   padding: 12px 16px;
   background-color: $mainBack;
-  height: 140px;
+  height: clamp(48px, 24dvh, 140px);
   overflow-y: scroll;
   white-space: pre-line;
 }

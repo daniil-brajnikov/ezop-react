@@ -5,7 +5,10 @@ export const fsa = {
   openDictionary: createAction('DICTIONARY/OPEN')<undefined>(),
   closeDictionary: createAction('DICTIONARY/CLOSE')<undefined>(),
   toggleDictionary: createAction('DICTIONARY/TOGGLE')<undefined>(),
-  setDescription: createAction('DICTIONARY/SET_DESCRIPTION')<string>(),
+  selectItem: createAction('DICTIONARY/SELECT_ITEM')<{
+    name: string;
+    description: string;
+  }>(),
   setTemplates: createAction('DICTIONARY/SET_TEMPLATES')<string[]>(),
   setTemplatesError: createAction('DICTIONARY/TEMPLATES_ERROR')<undefined>(),
   setTemplatesLoading: createAction('DICTIONARY/TEMPLATES_LOADING')<undefined>()
@@ -14,6 +17,7 @@ export const dictionaryFsa = fsa;
 
 interface State {
   isOpen: boolean;
+  selection?: { name: string; description: string };
   description: string;
   items: string[];
   templatesStatus: 'loading' | 'ready' | 'error';
@@ -39,9 +43,9 @@ export const dictionaryReducer = withState(initialState)
     ...state,
     isOpen: !state.isOpen
   }))
-  .add(fsa.setDescription, (state, { payload }) => ({
+  .add(fsa.selectItem, (state, { payload }) => ({
     ...state,
-    description: payload
+    selection: payload
   }))
   .add(fsa.setTemplates, (state, { payload }) => ({
     ...state,
@@ -58,4 +62,7 @@ export const dictionaryReducer = withState(initialState)
   }));
 
 export const setItemDescription = (itemName: string) =>
-  fsa.setDescription(window.serverData.templateDescriptions?.[itemName] ?? '');
+  fsa.selectItem({
+    name: itemName,
+    description: window.serverData.templateDescriptions?.[itemName] ?? ''
+  });

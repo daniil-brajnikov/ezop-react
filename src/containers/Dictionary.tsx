@@ -12,7 +12,8 @@ const mapState = (state: RootState) => {
     items: dictionary.items,
     templatesStatus: dictionary.templatesStatus,
     isOpen: dictionary.isOpen,
-    description: dictionary.description,
+    selection: dictionary.selection,
+    description: dictionary.selection?.description ?? dictionary.description,
     value: query.value
   };
 };

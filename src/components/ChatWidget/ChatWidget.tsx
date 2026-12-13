@@ -92,8 +92,7 @@ const ChatWidget: FC = () => {
         <div className={styles.messages} aria-live="polite">
           {messages.length === 0 && (
             <div className={styles.welcome}>
-              Спросите, как записать что-нибудь на ЭЗОП. Например: «Как
-              написать, что в команде есть игроки?»
+              Задайте вопрос по доступным шаблонам из словаря
             </div>
           )}
           {messages.map((message, index) => (

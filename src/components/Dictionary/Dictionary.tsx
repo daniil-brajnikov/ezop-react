@@ -1,4 +1,10 @@
-import React, { FC, ChangeEvent, useState } from 'react';
+import React, {
+  FC,
+  ChangeEvent,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react';
 import classnames from 'classnames';
 import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
@@ -11,6 +17,7 @@ interface Props {
   isOpen: boolean;
   value: string;
   className?: string;
+  selection?: { name: string };
   description: string;
   onCollapseClick?(): void;
   onItemClick(name: string): void;
@@ -22,6 +29,7 @@ const Dictionary: FC<Props> = ({
   templatesStatus,
   isOpen,
   value,
+  selection,
   description,
   className,
   onItemClick,
@@ -30,11 +38,34 @@ const Dictionary: FC<Props> = ({
 }) => {
   const [search, setSearch] = useState('');
   const descriptions = window.serverData.templateDescriptions;
+  const listRef = useRef<HTMLSelectElement>(null);
+
+  useLayoutEffect(() => {
+    if (!selection) return;
+    const { name } = selection;
+    const text = [name, descriptions?.[name] || ''].join('\n').toLowerCase();
+    setSearch(previous =>
+      text.includes(previous.trim().toLowerCase()) ? previous : ''
+    );
+  }, [selection, descriptions]);
 
   const query = search.trim().toLowerCase();
   const filteredItems = items.filter(item =>
     `${item}\n${descriptions?.[item] || ''}`.toLowerCase().includes(query)
   );
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const option = list?.selectedOptions[0];
+    if (!isOpen || !list || !option || option.value !== selection?.name) return;
+    const row = option.getBoundingClientRect();
+    const viewport = list.getBoundingClientRect();
+    if (row.top < viewport.top) {
+      list.scrollTop += row.top - viewport.top;
+    } else if (row.bottom > viewport.bottom) {
+      list.scrollTop += row.bottom - viewport.bottom;
+    }
+  }, [isOpen, search, selection, templatesStatus]);
+
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
     onItemClick(event.target.value);
   };
@@ -80,10 +111,18 @@ const Dictionary: FC<Props> = ({
           />
           {filteredItems.length === 0 && <div>Шаблоны не найдены</div>}
           <select
-            size={Math.max(filteredItems.length, 1)}
+            ref={listRef}
+            size={8}
+            aria-label="Шаблоны словаря"
+            value={
+              filteredItems.includes(selection?.name ?? '')
+                ? selection?.name ?? ''
+                : ''
+            }
             className={styles.items}
             onChange={handleValueChange}
           >
+            <option value="" hidden />
             {filteredItems.map(item => (
               <option value={item} key={item}>
                 {item}
