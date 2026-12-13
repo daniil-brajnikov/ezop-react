@@ -20,20 +20,37 @@
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
+  gap: 8px;
+  padding: 4px 16px;
   background-color: $mainBack;
 
   button {
     display: inline-flex;
     align-items: center;
-    min-height: 28px;
-    padding: 3px 8px;
-    border: 1px solid $mainAccent;
-    border-radius: 4px;
-    background: $auxColor;
+    justify-content: center;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    color: $mainColor;
+    background: transparent;
     font: inherit;
     cursor: pointer;
+
+    &:hover,
+    &[aria-expanded='true'] {
+      background-color: rgba($mainAccent, 0.1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $mainAccent;
+      outline-offset: -2px;
+    }
+  }
+
+  > button {
+    width: 32px;
+    padding: 0;
+    color: $mainAccent;
   }
 }
 
@@ -44,12 +61,11 @@
 .sourceOptions {
   position: absolute;
   z-index: 2;
-  top: calc(100% + 4px);
+  top: 100%;
   left: 0;
   padding: 4px 0;
-  border: 1px solid $mainAccent;
-  border-radius: 4px;
-  background: $auxColor;
+  border-bottom: 2px solid $mainAccent;
+  background: $mainBack;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 
   label {
@@ -59,6 +75,15 @@
     padding: 4px 8px;
     white-space: nowrap;
     cursor: pointer;
+
+    &:hover,
+    &:focus-within {
+      background-color: rgba($mainAccent, 0.1);
+    }
+  }
+
+  input {
+    accent-color: $mainAccent;
   }
 
   span {
@@ -68,9 +93,20 @@
 }
 
 .search {
-  margin: 0 8px 6px;
-  padding: 4px 6px;
+  margin: 0 16px 6px;
+  padding: 6px 8px;
+  min-width: 0;
+  align-self: stretch;
+  border: 0;
+  border-bottom: 2px solid $mainAccent;
+  background-color: $mainBack;
+  color: $mainColor;
   font: inherit;
+
+  &:focus-visible {
+    outline: 2px solid $mainAccent;
+    outline-offset: -2px;
+  }
 }
 
 .items {

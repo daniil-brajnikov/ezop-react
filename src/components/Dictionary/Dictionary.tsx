@@ -243,17 +243,18 @@ const Dictionary: FC<Props> = ({
               </svg>
             </button>
           </div>
-          <input
-            id="dictionary-search"
-            className={styles.search}
-            ref={searchRef}
-            hidden={!searchOpen}
-            type="search"
-            aria-label="Поиск по шаблонам и пояснениям"
-            placeholder="Поиск по шаблонам и пояснениям"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-          />
+          {searchOpen && (
+            <input
+              id="dictionary-search"
+              className={styles.search}
+              ref={searchRef}
+              type="search"
+              aria-label="Поиск по шаблонам и пояснениям"
+              placeholder="Поиск по шаблонам и пояснениям"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+          )}
           {filteredItems.length === 0 && <div>Шаблоны не найдены</div>}
           <select
             ref={listRef}
