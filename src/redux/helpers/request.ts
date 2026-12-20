@@ -32,6 +32,7 @@ export async function parseResponse(response?: Response) {
 }
 
 export interface ChatMessage {
+  model?: string;
   role: 'user' | 'assistant';
   content: string;
   templates?: DictionaryEntry[];
@@ -95,7 +96,8 @@ export async function requestRunCommand(cmd: string) {
 
 export async function requestChatReply(
   messages: ChatMessage[],
-  candidates: DictionaryEntry[]
+  candidates: DictionaryEntry[],
+  model: string
 ) {
   const endpoint = window.serverData.llmChatUrl;
   if (!endpoint) {
@@ -111,6 +113,7 @@ export async function requestChatReply(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       messages: getChatMessages(messages),
+      model,
       candidates
     })
   });

@@ -15,6 +15,7 @@ const ChatWidget: FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const [model, setModel] = useState('GigaChat-3-Ultra');
   const [error, setError] = useState('');
 
   const sendMessage = async (
@@ -31,10 +32,11 @@ const ChatWidget: FC = () => {
     setSending(true);
 
     try {
-      const reply = await requestChatReply(nextMessages, items);
+      const reply = await requestChatReply(nextMessages, items, model);
       setMessages(
         nextMessages.concat({
           role: 'assistant',
+          model,
           ...reply
         })
       );
@@ -75,7 +77,16 @@ const ChatWidget: FC = () => {
         <header className={styles.header}>
           <div>
             <strong>Помощник ЭЗОП</strong>
-            <span>Подсказки по шаблонам</span>
+            <select
+              aria-label="Модель помощника"
+              disabled={sending}
+              value={model}
+              onChange={event => setModel(event.currentTarget.value)}
+            >
+              <option>GigaChat-3-Ultra</option>
+              <option>GLM-4.5-Flash</option>
+              <option>Qwen3.8-27B</option>
+            </select>
           </div>
           <button
             className={styles.close}
@@ -101,6 +112,7 @@ const ChatWidget: FC = () => {
                   : styles.assistantMessage
               }
             >
+              {message.model && <small>{message.model}</small>}
               {message.content}
               {message.templates?.map((template, index) => (
                 <button

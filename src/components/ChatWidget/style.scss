@@ -80,7 +80,23 @@
   background: $mainAccent;
 
   div { display: flex; flex-direction: column; gap: 3px; }
-  span { font-size: 12px; opacity: .9; }
+  select {
+    font: inherit;
+    font-size: 14px;
+    color: $mainColor;
+    background: $mainBack;
+    padding: 4px 8px;
+    border: 1px solid #d7d9df;
+    border-radius: 7px;
+    cursor: pointer;
+    &:disabled { cursor: wait; }
+  }
+}
+
+.assistantMessage small {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: bold;
 }
 
 .close {
