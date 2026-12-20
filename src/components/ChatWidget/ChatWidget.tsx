@@ -1,9 +1,16 @@
-import React, { FC, FormEvent, KeyboardEvent, useState } from 'react';
+import React, { FC, FormEvent, KeyboardEvent, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import styles from './style.scss';
 import { ChatMessage, requestChatReply } from '../../redux/helpers/request';
 import { dictionaryFsa } from '../../redux/modules/dictionary';
 import { AppDispatch, RootState } from '../../redux/types';
+
+const models = [
+  'GigaChat-3-Ultra',
+  'GLM-4.7-Flash',
+  'Qwen3.8-27B',
+  'DeepSeek-V4.1-Flash'
+];
 
 const ChatWidget: FC = () => {
   const dispatch = useDispatch<AppDispatch>();
@@ -15,7 +22,9 @@ const ChatWidget: FC = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [model, setModel] = useState('GigaChat-3-Ultra');
+  const [model, setModel] = useState(models[0]);
+  const [choosing, setChoosing] = useState(false);
+  const modelButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
 
   const sendMessage = async (
@@ -75,19 +84,7 @@ const ChatWidget: FC = () => {
         aria-hidden={!open}
       >
         <header className={styles.header}>
-          <div>
-            <strong>Помощник ЭЗОП</strong>
-            <select
-              aria-label="Модель помощника"
-              disabled={sending}
-              value={model}
-              onChange={event => setModel(event.currentTarget.value)}
-            >
-              <option>GigaChat-3-Ultra</option>
-              <option>GLM-4.5-Flash</option>
-              <option>Qwen3.8-27B</option>
-            </select>
-          </div>
+          <strong>Помощник ЭЗОП</strong>
           <button
             className={styles.close}
             type="button"
@@ -161,6 +158,50 @@ const ChatWidget: FC = () => {
             aria-label="Сообщение помощнику"
             rows={2}
           />
+          <div
+            className={styles.picker}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget as Node)) {
+                setChoosing(false);
+              }
+            }}
+            onKeyDown={event => {
+              if (choosing && event.key === 'Escape') {
+                event.stopPropagation();
+                setChoosing(false);
+                modelButton.current?.focus();
+              }
+            }}
+          >
+            <button
+              type="button"
+              ref={modelButton}
+              disabled={sending}
+              aria-expanded={choosing}
+              aria-label={`Модель помощника: ${model}`}
+              onClick={() => setChoosing(!choosing)}
+            >
+              {model}
+            </button>
+            {choosing && (
+              <div role="group" aria-label="Выберите модель">
+                {models.map(name => (
+                  <button
+                    key={name}
+                    type="button"
+                    aria-pressed={model === name}
+                    onClick={() => {
+                      setModel(name);
+                      setChoosing(false);
+                      modelButton.current?.focus();
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="submit"
             disabled={!draft.trim() || sending || templatesStatus !== 'ready'}

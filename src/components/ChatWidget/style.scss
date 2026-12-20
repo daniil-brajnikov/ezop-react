@@ -79,18 +79,6 @@
   color: $auxColor;
   background: $mainAccent;
 
-  div { display: flex; flex-direction: column; gap: 3px; }
-  select {
-    font: inherit;
-    font-size: 14px;
-    color: $mainColor;
-    background: $mainBack;
-    padding: 4px 8px;
-    border: 1px solid #d7d9df;
-    border-radius: 7px;
-    cursor: pointer;
-    &:disabled { cursor: wait; }
-  }
 }
 
 .assistantMessage small {
@@ -148,35 +136,102 @@
 .error { color: #9d3434; background: #fdeaea; }
 
 .composer {
-  display: flex;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-items: center;
   gap: 8px;
-  padding: 12px;
-  border-top: 1px solid #e7e8ec;
+  margin: 12px;
+  padding: 8px;
+  border: 1px solid #d7d9df;
+  border-radius: 10px;
   background: $mainBack;
+  &:focus-within { border-color: $mainAccent; box-shadow: 0 0 0 2px rgba(119, 144, 255, .25); }
 
   textarea {
-    flex: 1;
+    grid-column: 1 / -1;
     min-width: 0;
-    padding: 9px 10px;
+    padding: 4px;
     resize: none;
-    border: 1px solid #d7d9df;
-    border-radius: 7px;
+    border: 0;
+    outline: none;
+    background: transparent;
     color: $mainColor;
     font: inherit;
-    &:focus { outline: 2px solid rgba(119, 144, 255, .35); border-color: $mainAccent; }
   }
 
   button {
-    width: 36px;
     height: 36px;
     border: 0;
     border-radius: 7px;
+    cursor: pointer;
+    &:disabled { opacity: .5; cursor: default; }
+    &:focus-visible { outline: 2px solid $mainAccent; outline-offset: 1px; }
+  }
+
+  > button {
+    width: 36px;
     color: $auxColor;
     background: $mainAccent;
     font-size: 22px;
-    cursor: pointer;
-    &:disabled { opacity: .5; cursor: default; }
+    &:hover:not(:disabled) { filter: brightness(.96); }
+  }
+}
+
+.picker {
+  position: relative;
+  justify-self: start;
+  max-width: 100%;
+
+  button {
+    padding: 0 10px;
+    color: $mainColor;
+    font: inherit;
+    font-size: 14px;
+    background: transparent;
+    text-align: left;
+    &:hover:not(:disabled), &[aria-pressed=true] { background: $mainBackS; }
+  }
+
+  > button {
+    display: block;
+    max-width: 100%;
+    padding-right: 30px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: $mainBackS;
+    &:hover:not(:disabled), &[aria-expanded=true] { color: $mainAccent; }
+    &::after {
+      content: '';
+      position: absolute;
+      right: 12px;
+      top: 16px;
+      width: 6px;
+      height: 6px;
+      border: solid currentColor;
+      border-width: 0 2px 2px 0;
+      transform: rotate(225deg);
+    }
+    &[aria-expanded=true]::after { top: 12px; transform: rotate(45deg); }
+  }
+
+  > div {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    width: 216px;
+    max-width: calc(100vw - 80px);
+    max-height: calc(100vh - 200px);
+    overflow: auto;
+    padding: 5px;
+    border: 1px solid #d7d9df;
+    border-radius: 10px;
+    background: $mainBack;
+    box-shadow: 0 4px 16px rgba(41, 44, 50, .15);
+
+    button { display: block; width: 100%; }
+    button::before { content: ''; display: inline-block; width: 20px; }
+    button[aria-pressed=true]::before { content: '✓'; color: $mainAccent; }
   }
 }
 
