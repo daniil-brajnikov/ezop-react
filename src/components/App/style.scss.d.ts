@@ -6,14 +6,8 @@ declare namespace StyleScssModule {
     layout: string;
     logs: string;
     main: string;
-    mappings: string;
-    names: string;
     queryBlock: string;
     queryToolbar: string;
-    sourceRoot: string;
-    sources: string;
-    sourcesContent: string;
-    version: string;
   }
 }
 
