@@ -24,6 +24,7 @@ const InputBox: FC<Props> = ({
   error,
   isReadOnly,
   canEditName,
+  editorRef,
   onNameEdit
 }) => {
   const handleNameEdit = (e: ChangeEvent<HTMLInputElement>) => {
@@ -50,6 +51,7 @@ const InputBox: FC<Props> = ({
         </div>
       </div>
       <Editor
+        editorRef={editorRef}
         onChange={onChange}
         fontSize={fontSize}
         value={value}

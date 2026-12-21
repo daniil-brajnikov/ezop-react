@@ -38,7 +38,7 @@ export interface ChatMessage {
   templates?: DictionaryEntry[];
 }
 
-class OntologyBuildError extends Error {}
+export class OntologyBuildError extends Error {}
 
 function getChatMessages(messages: ChatMessage[]) {
   const cleanMessages = messages.map(({ role, content }) => ({
@@ -97,7 +97,8 @@ export async function requestRunCommand(cmd: string) {
 export async function requestChatReply(
   messages: ChatMessage[],
   candidates: DictionaryEntry[],
-  model: string
+  model: string,
+  signal?: AbortSignal
 ) {
   const endpoint = window.serverData.llmChatUrl;
   if (!endpoint) {
@@ -109,6 +110,7 @@ export async function requestChatReply(
 
   const response = await fetch(endpoint, {
     method: 'POST',
+    signal,
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -134,7 +136,8 @@ export async function requestChatReply(
   if (!result || typeof result.reply !== 'string') {
     throw new Error('Сервер вернул ответ в неизвестном формате.');
   }
-  const references = (result.reply.match(/\[\d+\]/g) || [])
+  const labels = /^Использованы шаблоны:[^\n]*/im.exec(result.reply);
+  const references = (labels?.[0].match(/\[\d+\]/g) || [])
     .map(reference => candidates[Number(reference.slice(1, -1)) - 1])
     .filter(Boolean);
   return { content: result.reply, templates: Array.from(new Set(references)) };
@@ -143,7 +146,8 @@ export async function requestChatReply(
 async function requestBuildOntologyInternal(
   text: string,
   title: string,
-  saveIfNew: boolean
+  saveIfNew: boolean,
+  signal?: AbortSignal
 ) {
   if (text == '' || title == '') {
     throw new Error(
@@ -170,11 +174,21 @@ async function requestBuildOntologyInternal(
 
   const res = await fetch(`/ezop/exe/editor.exe`, {
     method: 'POST',
-    body: params
+    body: params,
+    signal
   });
 
+  if (!saveIfNew && !res.ok)
+    throw new Error('Ядро не ответило. HTTP ' + res.status);
   const parsed = await parseResponseWithDivider(res);
-  console.log(parsed);
+  if (
+    !saveIfNew &&
+    (parsed.length !== 2 ||
+      !/curcnpt_id:\s*\d+\s*$/.test(parsed[1]) ||
+      /PROGRAM ERROR/i.test(parsed[1]))
+  ) {
+    throw new Error('Не удалось получить результат проверки от ядра.');
+  }
   if (parsed.length < 2) {
     throw new Error(parsed[0] || 'Сервер вернул ответ в неизвестном формате.');
   }
@@ -191,8 +205,12 @@ export async function requestBuildOntology(text: string, title: string) {
   return requestBuildOntologyInternal(text, title, true);
 }
 
-export async function requestValidateOntology(text: string, title: string) {
-  return requestBuildOntologyInternal(text, title, false);
+export async function requestValidateOntology(
+  text: string,
+  title: string,
+  signal?: AbortSignal
+) {
+  return requestBuildOntologyInternal(text, title, false, signal);
 }
 
 async function requestSaveProlog(text: string, title: string, inset: string) {

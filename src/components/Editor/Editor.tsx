@@ -1,4 +1,5 @@
 import React, { FC, useEffect, useState } from 'react';
+import { Ace } from 'ace-builds';
 import AceEditor from 'react-ace/lib/ace';
 import styles from './style.scss';
 
@@ -6,6 +7,7 @@ import 'ace-builds/src-noconflict/mode-text';
 import 'ace-builds/src-noconflict/theme-github';
 
 export interface EditorProps {
+  editorRef?: React.MutableRefObject<Ace.Editor | null>;
   value?: string;
   error?: string;
   isReadOnly?: boolean;
@@ -15,6 +17,7 @@ export interface EditorProps {
 
 const Editor: FC<EditorProps> = ({
   onChange,
+  editorRef,
   value = '',
   error = '',
   isReadOnly = false,
@@ -84,6 +87,9 @@ const Editor: FC<EditorProps> = ({
 
   return (
     <AceEditor
+      onLoad={instance => {
+        if (editorRef) editorRef.current = instance as Ace.Editor;
+      }}
       mode="text"
       theme="github"
       onChange={onChange}

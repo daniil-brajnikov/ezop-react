@@ -1,7 +1,22 @@
-import React, { FC, FormEvent, KeyboardEvent, useRef, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, {
+  FC,
+  useEffect,
+  FormEvent,
+  KeyboardEvent,
+  useRef,
+  useState
+} from 'react';
+import { useDispatch, useSelector, useStore } from 'react-redux';
 import styles from './style.scss';
-import { ChatMessage, requestChatReply } from '../../redux/helpers/request';
+import { Ace } from 'ace-builds';
+import {
+  Answer,
+  Snapshot,
+  insertion,
+  validate,
+  generate,
+  limit
+} from './validation';
 import { dictionaryFsa } from '../../redux/modules/dictionary';
 import { AppDispatch, RootState } from '../../redux/types';
 
@@ -12,14 +27,16 @@ const models = [
   'DeepSeek-V4.1-Flash'
 ];
 
-const ChatWidget: FC = () => {
+const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
+  editor
+}) => {
   const dispatch = useDispatch<AppDispatch>();
   const { items, templatesStatus } = useSelector(
     (state: RootState) => state.dictionary
   );
   const [open, setOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<Answer[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [model, setModel] = useState(models[0]);
@@ -27,33 +44,108 @@ const ChatWidget: FC = () => {
   const modelButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
 
-  const sendMessage = async (
+  const store = useStore<RootState>();
+  const saved = useSelector(() => Boolean(window.serverData.curcnpt_id));
+  const active = useRef<AbortController | null>(null);
+  const [progress, setProgress] = useState('');
+  const feed = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = feed.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [messages, progress, error, open]);
+  useEffect(() => () => active.current?.abort(), []);
+
+  const snapshot = (): Snapshot => {
+    const ace = editor.current;
+    if (!ace) throw new Error('Редактор ещё не готов.');
+    const doc = ace.getSession().getDocument();
+    return {
+      text: ace.getValue(),
+      offset: doc.positionToIndex(ace.getCursorPosition()),
+      title: store.getState().ontology.name,
+      id: window.serverData.curcnpt_id
+    };
+  };
+
+  const run = async (operation: (signal: AbortSignal) => Promise<void>) => {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
+    setError('');
+    setSending(true);
+    try {
+      await operation(controller.signal);
+    } catch (err) {
+      if (!controller.signal.aborted)
+        setError(err.message || 'Ошибка проверки.');
+    } finally {
+      setSending(false);
+      setProgress('');
+      active.current = null;
+    }
+  };
+
+  const insert = (message: Answer) =>
+    run(async signal => {
+      const ace = editor.current;
+      if (!ace || !message.fragment || message.inserted || ace.getReadOnly())
+        return;
+      const current = snapshot();
+      const plan = insertion(current, message.fragment);
+      setProgress('Проверяю место вставки…');
+      await validate(current, plan.combined, signal);
+      if (signal.aborted) return;
+      const now = snapshot();
+      if (
+        ace !== editor.current ||
+        ace.getReadOnly() ||
+        !window.serverData.ontology.isDraft ||
+        store.getState().operation ||
+        current.id !== now.id ||
+        current.title !== now.title ||
+        current.text !== now.text ||
+        current.offset !== now.offset
+      ) {
+        throw new Error(
+          'Редактор изменился во время проверки. Повторите вставку.'
+        );
+      }
+      const position = ace.getCursorPosition();
+      ace.clearSelection();
+      const end = ace
+        .getSession()
+        .getDocument()
+        .insert(position, plan.addition);
+      ace.moveCursorToPosition(end);
+      setMessages(list =>
+        list.map(item =>
+          item === message ? { ...item, inserted: true } : item
+        )
+      );
+      setOpen(false);
+      ace.focus();
+    });
+
+  const sendMessage = (
     event: FormEvent<HTMLFormElement> | KeyboardEvent<HTMLTextAreaElement>
   ) => {
     event.preventDefault();
     const content = draft.trim();
     if (!content || sending || templatesStatus !== 'ready') return;
-
-    const nextMessages = messages.concat({ role: 'user', content });
-    setMessages(nextMessages);
+    const next = messages.concat({ role: 'user', content });
+    setMessages(next);
     setDraft('');
-    setError('');
-    setSending(true);
-
-    try {
-      const reply = await requestChatReply(nextMessages, items, model);
-      setMessages(
-        nextMessages.concat({
-          role: 'assistant',
-          model,
-          ...reply
-        })
+    run(async signal => {
+      const result = await generate(
+        next,
+        items,
+        model,
+        snapshot(),
+        signal,
+        setProgress
       );
-    } catch (err) {
-      setError(err.message || 'Не удалось связаться с помощником.');
-    } finally {
-      setSending(false);
-    }
+      if (!signal.aborted) setMessages(next.concat(result));
+    });
   };
 
   const handleInputKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -94,7 +186,12 @@ const ChatWidget: FC = () => {
             −
           </button>
         </header>
-        <div className={styles.messages} aria-live="polite">
+        <div ref={feed} className={styles.messages} aria-live="polite">
+          {!saved && (
+            <div role="status">
+              Для проверки и вставки один раз сохраните новый черновик.
+            </div>
+          )}
           {messages.length === 0 && (
             <div className={styles.welcome}>
               Задайте вопрос по доступным шаблонам из словаря
@@ -110,7 +207,45 @@ const ChatWidget: FC = () => {
               }
             >
               {message.model && <small>{message.model}</small>}
-              {message.content}
+              {message.content
+                .split('```')
+                .map((part, i) =>
+                  i % 2 ? (
+                    <pre key={i}>{part.replace(/^ezop\s*\n/i, '').trim()}</pre>
+                  ) : (
+                    part
+                  )
+                )}
+              {message.fragment && (
+                <>
+                  <small>
+                    Проверено ядром · попытка {message.attempts} из {limit}
+                  </small>
+                  {message.inserted ? (
+                    <small>Вставлено</small>
+                  ) : window.serverData.ontology.isDraft ? (
+                    <button
+                      className={styles.apply}
+                      type="button"
+                      disabled={sending}
+                      onClick={() => insert(message)}
+                    >
+                      Вставить в редактор
+                    </button>
+                  ) : (
+                    <small>Для вставки откройте черновик</small>
+                  )}
+                </>
+              )}
+              {message.problem && (
+                <div className={styles.error}>
+                  Проверка не пройдена · попытка {message.attempts} из {limit}
+                  <details open>
+                    <summary>Подробнее</summary>
+                    {message.problem}
+                  </details>
+                </div>
+              )}
               {message.templates?.map((template, index) => (
                 <button
                   key={index}
@@ -134,7 +269,14 @@ const ChatWidget: FC = () => {
               ))}
             </div>
           ))}
-          {sending && <div className={styles.typing}>Помощник отвечает…</div>}
+          {sending && (
+            <div className={styles.typing}>
+              {progress}
+              <button type="button" onClick={() => active.current?.abort()}>
+                Остановить
+              </button>
+            </div>
+          )}
           {error && <div className={styles.error}>{error}</div>}
           {templatesStatus === 'loading' && (
             <div role="status">подождите, загружаются шаблоны</div>

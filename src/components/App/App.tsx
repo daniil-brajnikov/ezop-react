@@ -1,4 +1,5 @@
 import React, { FC, useLayoutEffect, useRef } from 'react';
+import { Ace } from 'ace-builds';
 import QueryBox from '../../containers/QueryBox';
 import styles from './style.scss';
 import PageHeader from '../../containers/PageHeader';
@@ -11,6 +12,7 @@ import ChatWidget from '../ChatWidget/ChatWidget';
 import OperationGuard from '../OperationGuard/OperationGuard';
 
 const App: FC = () => {
+  const editor = useRef<Ace.Editor | null>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -37,14 +39,14 @@ const App: FC = () => {
     <div className={styles.main}>
       <OperationGuard />
       <PageHeader />
-      <ChatWidget />
+      <ChatWidget editor={editor} />
       <div className={styles.layout} ref={layoutRef}>
         <Dictionary className={styles.dictionary} />
         <div className={styles.blockLayout}>
           <div className={styles.block}>
             <div className={styles.block}>
               <OntologyToolbar />
-              <OntologyBox />
+              <OntologyBox editorRef={editor} />
             </div>
           </div>
           <div className={styles.block}>
