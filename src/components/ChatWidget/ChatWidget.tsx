@@ -9,14 +9,7 @@ import React, {
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import styles from './style.scss';
 import { Ace } from 'ace-builds';
-import {
-  Answer,
-  Snapshot,
-  insertion,
-  validate,
-  generate,
-  limit
-} from './validation';
+import { Answer, Snapshot, insertion, generate, limit } from './validation';
 import { dictionaryFsa } from '../../redux/modules/dictionary';
 import { AppDispatch, RootState } from '../../redux/types';
 
@@ -85,46 +78,34 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     }
   };
 
-  const insert = (message: Answer) =>
-    run(async signal => {
-      const ace = editor.current;
-      if (!ace || !message.fragment || message.inserted || ace.getReadOnly())
-        return;
-      const current = snapshot();
-      const plan = insertion(current, message.fragment);
-      setProgress('Проверяю место вставки…');
-      await validate(current, plan.combined, signal);
-      if (signal.aborted) return;
-      const now = snapshot();
-      if (
-        ace !== editor.current ||
-        ace.getReadOnly() ||
-        !window.serverData.ontology.isDraft ||
-        store.getState().operation ||
-        current.id !== now.id ||
-        current.title !== now.title ||
-        current.text !== now.text ||
-        current.offset !== now.offset
-      ) {
-        throw new Error(
-          'Редактор изменился во время проверки. Повторите вставку.'
-        );
-      }
-      const position = ace.getCursorPosition();
-      ace.clearSelection();
-      const end = ace
-        .getSession()
-        .getDocument()
-        .insert(position, plan.addition);
-      ace.moveCursorToPosition(end);
-      setMessages(list =>
-        list.map(item =>
-          item === message ? { ...item, inserted: true } : item
-        )
-      );
-      setOpen(false);
-      ace.focus();
-    });
+  const insert = (message: Answer) => {
+    const ace = editor.current;
+    if (
+      !ace ||
+      !message.fragment ||
+      message.inserted ||
+      ace.getReadOnly() ||
+      !window.serverData.ontology.isDraft ||
+      store.getState().operation ||
+      active.current
+    )
+      return;
+
+    setError('');
+    const { addition } = insertion(snapshot(), message.fragment);
+    const position = ace.getCursorPosition();
+    ace.clearSelection();
+    const end = ace
+      .getSession()
+      .getDocument()
+      .insert(position, addition);
+    ace.moveCursorToPosition(end);
+    setMessages(list =>
+      list.map(item => (item === message ? { ...item, inserted: true } : item))
+    );
+    setOpen(false);
+    ace.focus();
+  };
 
   const sendMessage = (
     event: FormEvent<HTMLFormElement> | KeyboardEvent<HTMLTextAreaElement>
