@@ -8,7 +8,6 @@ import React, {
 import classnames from 'classnames';
 import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
-import { isTechnical } from './kernelDictionary';
 import Header from '../Header/Header';
 import Button from '../Button/Button';
 import { DictionaryEntry, DictionarySource } from '../../global';
@@ -53,7 +52,6 @@ const Dictionary: FC<Props> = ({
   onCollapseClick,
   onApplyButtonClick
 }) => {
-  const [showTechnical, setShowTechnical] = useState(false);
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [sourcesOpen, setSourcesOpen] = useState(false);
@@ -83,7 +81,6 @@ const Dictionary: FC<Props> = ({
 
   useLayoutEffect(() => {
     if (!selection) return;
-    if (isTechnical(selection)) setShowTechnical(true);
     const text = `${selection.name}\n${selection.description}`.toLowerCase();
     setSearch(previous =>
       text.includes(previous.trim().toLowerCase()) ? previous : ''
@@ -99,17 +96,16 @@ const Dictionary: FC<Props> = ({
 
   const query = search.trim().toLowerCase();
   const sourceCounts = { kernel: 0, current: 0, environment: 0, other: 0 };
-  const visibleItems = items
-    .map((item, index) => ({ item, index }))
-    .filter(({ item }) => showTechnical || !isTechnical(item));
-  visibleItems.forEach(({ item }) => {
+  items.forEach(item => {
     if (item.source) sourceCounts[item.source] += 1;
   });
-  const filteredItems = visibleItems.filter(
-    ({ item }) =>
-      (!item.source || !hiddenSources.includes(item.source)) &&
-      `${item.name}\n${item.description}`.toLowerCase().includes(query)
-  );
+  const filteredItems = items
+    .map((item, index) => ({ item, index }))
+    .filter(
+      ({ item }) =>
+        (!item.source || !hiddenSources.includes(item.source)) &&
+        `${item.name}\n${item.description}`.toLowerCase().includes(query)
+    );
   const selectedIndex = selection ? items.indexOf(selection) : -1;
   const selectionVisible = filteredItems.some(
     ({ index }) => index === selectedIndex
@@ -163,14 +159,7 @@ const Dictionary: FC<Props> = ({
       window.clearTimeout(timeout);
       observer.disconnect();
     };
-  }, [
-    isOpen,
-    search,
-    hiddenSources,
-    showTechnical,
-    selectedIndex,
-    templatesStatus
-  ]);
+  }, [isOpen, search, hiddenSources, selectedIndex, templatesStatus]);
 
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
     if (event.target.value !== '')
@@ -256,22 +245,6 @@ const Dictionary: FC<Props> = ({
                     {label} <span>{sourceCounts[id]}</span>
                   </label>
                 ))}
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={showTechnical}
-                    onChange={event => {
-                      if (
-                        !event.target.checked &&
-                        selection &&
-                        isTechnical(selection)
-                      )
-                        onItemClick();
-                      setShowTechnical(event.target.checked);
-                    }}
-                  />
-                  Показывать служебные
-                </label>
               </div>
             </div>
             <button
