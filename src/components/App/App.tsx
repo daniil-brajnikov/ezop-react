@@ -41,7 +41,7 @@ const App: FC = () => {
       <PageHeader />
       <ChatWidget editor={editor} />
       <div className={styles.layout} ref={layoutRef}>
-        <Dictionary className={styles.dictionary} />
+        <Dictionary className={styles.dictionary} editor={editor} />
         <div className={styles.blockLayout}>
           <div className={styles.block}>
             <div className={styles.block}>

@@ -183,13 +183,36 @@
   }
 }
 
-.button {
-  background: $successColor;
-  color: $auxColor;
-  display: flex;
-  align-items: center;
-  padding-left: 16px;
-  padding-right: 8px;
-  width: 100%;
-  height: 36px;
+.actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 8px 16px 12px;
+  background: $mainBack;
+
+  button {
+    min-height: 36px;
+    padding: 4px;
+    font: inherit;
+    font-size: 14px;
+    color: $mainColor;
+    background: $mainBack;
+    border: 1px solid rgba($mainColor, 0.3);
+    cursor: pointer;
+
+    &:enabled:hover {
+      border-color: $mainAccent;
+      background: rgba($mainAccent, 0.1);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $mainAccent;
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
 }

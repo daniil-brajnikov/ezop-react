@@ -9,7 +9,7 @@ import classnames from 'classnames';
 import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
 import Header from '../Header/Header';
-import Button from '../Button/Button';
+import { Ace } from 'ace-builds';
 import { DictionaryEntry, DictionarySource } from '../../global';
 
 // The DOM library in TypeScript 3.7 predates ResizeObserver.
@@ -28,6 +28,7 @@ const sources: { id: DictionarySource; label: string }[] = [
 ];
 
 interface Props {
+  editor: React.RefObject<Ace.Editor>;
   items: DictionaryEntry[];
   templatesStatus: 'loading' | 'ready' | 'error';
   isOpen: boolean;
@@ -41,6 +42,7 @@ interface Props {
 }
 
 const Dictionary: FC<Props> = ({
+  editor,
   items,
   templatesStatus,
   isOpen,
@@ -165,8 +167,25 @@ const Dictionary: FC<Props> = ({
     if (event.target.value !== '')
       onItemClick(items[Number(event.target.value)]);
   };
+  const canEditText = window.serverData.ontology.isDraft;
+  const insertInText = () => {
+    const ace = editor.current;
+    if (
+      !selectionVisible ||
+      !selection ||
+      !canEditText ||
+      !ace ||
+      ace.getReadOnly()
+    )
+      return;
+    const position = ace.getCursorPosition();
+    ace.clearSelection();
+    const end = ace.getSession().insert(position, selection.name);
+    ace.moveCursorToPosition(end);
+    ace.focus();
+  };
   const handleApplyClick = () => {
-    if (!selection) return;
+    if (!selectionVisible || !selection) return;
     onApplyButtonClick(
       value === '' ? selection.name : value + '\n' + selection.name
     );
@@ -352,15 +371,26 @@ const Dictionary: FC<Props> = ({
             <div className={styles.description}>
               {selectionVisible ? description : previousDescription.current}
             </div>
-            <div>
-              <Button
-                className={styles.button}
-                title="Применить шаблон"
-                isDisabled={!selectionVisible}
+            <div className={styles.actions}>
+              <button
+                type="button"
+                title={
+                  canEditText
+                    ? 'Вставить шаблон у курсора'
+                    : 'Текст доступен только для чтения'
+                }
+                disabled={!selectionVisible || !canEditText}
+                onClick={insertInText}
+              >
+                Вставить в текст
+              </button>
+              <button
+                type="button"
+                disabled={!selectionVisible}
                 onClick={handleApplyClick}
               >
-                <div>Применить шаблон</div>
-              </Button>
+                Вставить в запрос
+              </button>
             </div>
           </div>
         </div>
