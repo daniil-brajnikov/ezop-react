@@ -180,7 +180,10 @@ const Dictionary: FC<Props> = ({
       return;
     const position = ace.getCursorPosition();
     ace.clearSelection();
-    const end = ace.getSession().insert(position, selection.name);
+    const end = ace
+      .getSession()
+      .getDocument()
+      .insert(position, selection.name);
     ace.moveCursorToPosition(end);
     ace.focus();
   };
