@@ -11,6 +11,7 @@ import CollapseIcon from '../../icons/LeftArrowCircle.svg';
 import Header from '../Header/Header';
 import { Ace } from 'ace-builds';
 import { DictionaryEntry, DictionarySource } from '../../global';
+import { insertAtCursor } from './insert';
 
 // The DOM library in TypeScript 3.7 predates ResizeObserver.
 declare const ResizeObserver: {
@@ -169,23 +170,8 @@ const Dictionary: FC<Props> = ({
   };
   const canEditText = window.serverData.ontology.isDraft;
   const insertInText = () => {
-    const ace = editor.current;
-    if (
-      !selectionVisible ||
-      !selection ||
-      !canEditText ||
-      !ace ||
-      ace.getReadOnly()
-    )
-      return;
-    const position = ace.getCursorPosition();
-    ace.clearSelection();
-    const end = ace
-      .getSession()
-      .getDocument()
-      .insert(position, selection.name);
-    ace.moveCursorToPosition(end);
-    ace.focus();
+    if (!selectionVisible || !selection) return;
+    insertAtCursor(editor.current, selection.name);
   };
   const handleApplyClick = () => {
     if (!selectionVisible || !selection) return;
