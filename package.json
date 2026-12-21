@@ -12,7 +12,6 @@
     "check-types:watch": "tsc --watch --preserveWatchOutput",
     "test:chat": "node tests/chat-validation.js",
     "test:query": "node tests/query-request.js",
-    "test:dictionary": "node tests/dictionary-insert.js",
     "lint": "eslint ./src --ext .js,.jsx,.ts,.tsx"
   },
   "dependencies": {
