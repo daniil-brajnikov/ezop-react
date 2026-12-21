@@ -63,7 +63,7 @@ const OntologyToolbar: FC<Props> = ({
     </Button>,
     <Button
       title="Опубликовать онтологию"
-      isDisabled={isOntologyReadOnly}
+      isDisabled
       onClick={onPublishClick}
       key="publish"
     >
