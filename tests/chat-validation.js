@@ -38,7 +38,9 @@ const request = load('src/redux/helpers/request.ts', {
   fetch(url, options) {
     if (url === '/chat') {
       requests.push(JSON.parse(options.body));
-      return { ok: true, json: () => ({ reply: replies.shift() }) };
+      const reply = replies.shift();
+      if (typeof reply === 'object') return reply;
+      return { ok: true, status: 200, text: () => JSON.stringify({ reply }) };
     }
     assert.strictEqual(options.body.get('menu_item'), 'CC_validate_only');
     texts.push(options.body.get('curcnpt_text'));
@@ -94,6 +96,30 @@ const run = (answers, results, snapshot = base) => {
 async function test() {
   const fragment = 'x - элемент области a.';
   const first = block('ошибка.');
+  const response = (body, status = 200) => ({
+    ok: status === 200,
+    status,
+    text: () => body
+  });
+  await assert.rejects(
+    run([response('<html>secret')], []),
+    /Попытка 1 из 5.*HTTP 200.*HTML вместо JSON\.$/
+  );
+  await assert.rejects(
+    run(
+      [response('<b>Maximum execution time of 120 seconds exceeded in secret')],
+      []
+    ),
+    /время выполнения PHP\.$/
+  );
+  await assert.rejects(run([response('', 502)], []), /HTTP 502.*Пустой ответ/);
+  await assert.rejects(run([response('{')], []), /Некорректный JSON/);
+  await assert.rejects(run([response('{}')], []), /reply/);
+  const failed = await run(
+    [first, response(JSON.stringify({ reply: 'Истекло время' }), 504)],
+    [bad, good]
+  );
+  assert.match(failed.problem, /Попытка 2 из 5.*Истекло время/);
   let answer = await run([first, block(fragment)], [bad, good, good]);
   assert.strictEqual(answer.fragment, fragment);
   assert.strictEqual(answer.attempts, 2);

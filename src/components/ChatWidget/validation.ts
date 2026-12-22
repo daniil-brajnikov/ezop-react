@@ -99,8 +99,10 @@ export async function generate(
     try {
       reply = await requestChatReply(messages, items, model, signal);
     } catch (error) {
-      if (!last || signal.aborted) throw error;
-      return { ...last, problem: error.message + '\n' + last.problem };
+      if (signal.aborted) throw error;
+      const message = 'Попытка ' + count + '. ' + error.message;
+      if (!last) throw new Error(message);
+      return { ...last, problem: message + '\n' + last.problem };
     }
     const answer: Answer = { role: 'assistant', model, ...reply };
     const fences = reply.content.split('```');

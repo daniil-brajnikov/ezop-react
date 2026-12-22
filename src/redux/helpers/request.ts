@@ -108,34 +108,46 @@ export async function requestChatReply(
     throw new Error('В словаре активной среды нет шаблонов.');
   }
 
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    signal,
-    credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages: getChatMessages(messages),
-      model,
-      candidates
-    })
-  });
-  let result: { reply?: unknown } | null;
+  let response: Response;
+  let body: string;
   try {
-    result = (await response.json()) as { reply?: unknown } | null;
-  } catch (err) {
-    if (!response.ok) throw new Error('Сервер не смог обработать сообщение.');
-    throw new Error('Сервер вернул ответ в неизвестном формате.');
-  }
-  if (!response.ok) {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      signal,
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: getChatMessages(messages),
+        model,
+        candidates
+      })
+    });
+    body = (await response.text()).trim();
+  } catch (error) {
+    if (signal && signal.aborted) throw error;
     throw new Error(
-      result && typeof result.reply === 'string'
-        ? result.reply
-        : 'Сервер не смог обработать сообщение.'
+      'Не удалось получить ответ от сервера ЭЗОП. Проверьте соединение.'
     );
   }
-  if (!result || typeof result.reply !== 'string') {
-    throw new Error('Сервер вернул ответ в неизвестном формате.');
+  const server = 'Сервер ЭЗОП (HTTP ' + response.status + '). ';
+  if (!body) throw new Error(server + 'Пустой ответ.');
+  let result: { reply?: unknown } | null;
+  try {
+    result = JSON.parse(body);
+  } catch (error) {
+    if (/maximum execution time .* exceeded/i.test(body))
+      throw new Error(server + 'Превышено время выполнения PHP.');
+    throw new Error(
+      server +
+        (body.startsWith('<')
+          ? 'Получен HTML вместо JSON.'
+          : 'Некорректный JSON.')
+    );
   }
+  if (!result || typeof result.reply !== 'string' || !result.reply.trim()) {
+    throw new Error(server + 'В JSON отсутствует текст ответа (reply).');
+  }
+  if (!response.ok) throw new Error(result.reply);
   const labels = /^Использованы шаблоны:[^\n]*/im.exec(result.reply);
   const references = (labels?.[0].match(/\[\d+\]/g) || [])
     .map(reference => candidates[Number(reference.slice(1, -1)) - 1])
