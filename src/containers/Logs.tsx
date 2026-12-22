@@ -22,16 +22,18 @@ const compactLogs = (value: string) => {
   return compacted.join('\n');
 };
 
-const mapState = (state: RootState, ownProps: Props) => {
+export const selectLogs = (state: RootState) => {
   const { ontology, query } = state;
   const ontologyIsLatest =
     ontology.status !== 'idle' || query.status === 'idle';
   const value = ontologyIsLatest ? ontology.logs : query.logs;
-  const logs = compactLogs(value || '');
+  return compactLogs(value || '');
+};
 
+const mapState = (state: RootState, ownProps: Props) => {
   return {
     name: 'Логи',
-    value: logs || 'Нет сообщений',
+    value: selectLogs(state) || 'Нет сообщений',
     className: ownProps.className
   };
 };

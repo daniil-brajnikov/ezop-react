@@ -9,6 +9,7 @@ import QueryToolbar from '../../containers/QueryToolbar';
 import OntologyToolbar from '../../containers/OntologyToolbar';
 import Dictionary from '../../containers/Dictionary';
 import ChatWidget from '../ChatWidget/ChatWidget';
+import ContextMenu from '../ContextMenu/ContextMenu';
 import OperationGuard from '../OperationGuard/OperationGuard';
 
 const App: FC = () => {
@@ -40,6 +41,7 @@ const App: FC = () => {
       <OperationGuard />
       <PageHeader />
       <ChatWidget editor={editor} />
+      <ContextMenu editor={editor} />
       <div className={styles.layout} ref={layoutRef}>
         <Dictionary className={styles.dictionary} editor={editor} />
         <div className={styles.blockLayout}>
