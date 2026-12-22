@@ -1,6 +1,5 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
-    apply: string;
     assistantMessage: string;
     close: string;
     closed: string;
@@ -13,6 +12,7 @@ declare namespace StyleScssModule {
     open: string;
     panel: string;
     picker: string;
+    reference: string;
     typing: string;
     userMessage: string;
     welcome: string;

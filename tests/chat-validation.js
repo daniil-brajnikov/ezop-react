@@ -76,7 +76,8 @@ const flow = load('src/components/ChatWidget/validation.ts', {
 const good = '~~DIVIDER~~Команда выполнена успешно.\n[1]\ncurcnpt_id: 123';
 const bad =
   'ошибка.~~DIVIDER~~Входное выражение неправильно!\n[1]\ncurcnpt_id: 123';
-const block = text => '```ezop\n' + text + '\n```\nИспользованы шаблоны: [1]';
+const block = text =>
+  '```ezop\n' + text + '\n```\nИспользованы шаблоны: [1], [99999], [1]';
 const base = { text: 'a - область.', offset: 12, title: 'Тест', id: '123' };
 const run = (answers, results, snapshot = base) => {
   replies = answers;
@@ -123,7 +124,7 @@ async function test() {
   let answer = await run([first, block(fragment)], [bad, good, good]);
   assert.strictEqual(answer.fragment, fragment);
   assert.strictEqual(answer.attempts, 2);
-  assert.strictEqual(answer.templates.length, 1);
+  assert.deepStrictEqual(Object.keys(answer.templates), ['[1]']);
   assert.deepStrictEqual(texts, [
     base.text + '\nошибка.',
     base.text,

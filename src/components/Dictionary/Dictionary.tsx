@@ -1,3 +1,4 @@
+import InsertActions from '../InsertActions/InsertActions';
 import React, {
   FC,
   ChangeEvent,
@@ -32,13 +33,11 @@ interface Props {
   items: DictionaryEntry[];
   templatesStatus: 'loading' | 'ready' | 'error';
   isOpen: boolean;
-  value: string;
   className?: string;
   selection?: DictionaryEntry;
   description: string;
   onCollapseClick?(): void;
   onItemClick(item?: DictionaryEntry): void;
-  onApplyButtonClick(value: string): void;
 }
 
 const Dictionary: FC<Props> = ({
@@ -46,13 +45,11 @@ const Dictionary: FC<Props> = ({
   items,
   templatesStatus,
   isOpen,
-  value,
   selection,
   description,
   className,
   onItemClick,
-  onCollapseClick,
-  onApplyButtonClick
+  onCollapseClick
 }) => {
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -186,12 +183,6 @@ const Dictionary: FC<Props> = ({
       .insert(position, selection.name);
     ace.moveCursorToPosition(end);
     ace.focus();
-  };
-  const handleApplyClick = () => {
-    if (!selectionVisible || !selection) return;
-    onApplyButtonClick(
-      value === '' ? selection.name : value + '\n' + selection.name
-    );
   };
 
   return items ? (
@@ -374,27 +365,10 @@ const Dictionary: FC<Props> = ({
             <div className={styles.description}>
               {selectionVisible ? description : previousDescription.current}
             </div>
-            <div className={styles.actions}>
-              <button
-                type="button"
-                title={
-                  canEditText
-                    ? 'Вставить шаблон у курсора'
-                    : 'Текст доступен только для чтения'
-                }
-                disabled={!selectionVisible || !canEditText}
-                onClick={insertInText}
-              >
-                Вставить в текст
-              </button>
-              <button
-                type="button"
-                disabled={!selectionVisible}
-                onClick={handleApplyClick}
-              >
-                Вставить в запрос
-              </button>
-            </div>
+            <InsertActions
+              text={selectionVisible ? selection?.name : undefined}
+              onInsert={insertInText}
+            />
           </div>
         </div>
       </div>

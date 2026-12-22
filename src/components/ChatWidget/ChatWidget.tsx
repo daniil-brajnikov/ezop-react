@@ -1,3 +1,4 @@
+import InsertActions from '../InsertActions/InsertActions';
 import React, {
   FC,
   useEffect,
@@ -66,12 +67,18 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     active.current = controller;
     setError('');
     setSending(true);
+    let completed = false;
     try {
       await operation(controller.signal);
+      completed = true;
     } catch (err) {
       if (!controller.signal.aborted)
         setError(err.message || 'Ошибка проверки.');
     } finally {
+      if (controller.signal.aborted || !completed) {
+        setMessages(messages);
+        setDraft(draft);
+      }
       setSending(false);
       setProgress('');
       active.current = null;
@@ -138,6 +145,39 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     }
   };
 
+  const renderReferences = (part: string, message: Answer) => {
+    if (!message.templates) return part;
+    return part.split(/(^Использованы шаблоны:[^\n]*)/gim).map((line, i) =>
+      i % 2 === 0
+        ? line
+        : line.split(/(\[\d+\])/g).map((label, j) => {
+            const template = message.templates?.[label];
+            if (!template || j % 2 === 0) return label;
+            return (
+              <button
+                key={j}
+                className={styles.reference}
+                type="button"
+                title={template.name}
+                disabled={templatesStatus !== 'ready'}
+                onClick={() => {
+                  dispatch(dictionaryFsa.openDictionary());
+                  const item = items.find(
+                    entry =>
+                      entry.name === template.name &&
+                      entry.description === template.description
+                  );
+                  dispatch(dictionaryFsa.selectItem(item ?? template));
+                  setOpen(false);
+                }}
+              >
+                {label}
+              </button>
+            );
+          })
+    );
+  };
+
   const togglePanel = () => {
     if (!open) setHasOpened(true);
     setOpen(!open);
@@ -195,7 +235,7 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
                   i % 2 ? (
                     <pre key={i}>{part.replace(/^ezop\s*\n/i, '').trim()}</pre>
                   ) : (
-                    part
+                    renderReferences(part, message)
                   )
                 )}
               {message.fragment && (
@@ -203,20 +243,12 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
                   <small>
                     Проверено ядром · попытка {message.attempts} из {limit}
                   </small>
-                  {message.inserted ? (
-                    <small>Вставлено</small>
-                  ) : window.serverData.ontology.isDraft ? (
-                    <button
-                      className={styles.apply}
-                      type="button"
-                      disabled={sending}
-                      onClick={() => insert(message)}
-                    >
-                      Вставить в редактор
-                    </button>
-                  ) : (
-                    <small>Для вставки откройте черновик</small>
-                  )}
+                  {message.inserted && <small>Вставлено</small>}
+                  <InsertActions
+                    text={message.fragment}
+                    textDisabled={sending || message.inserted}
+                    onInsert={() => insert(message)}
+                  />
                 </>
               )}
               {message.problem && (
@@ -228,27 +260,6 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
                   </details>
                 </div>
               )}
-              {message.templates?.map((template, index) => (
-                <button
-                  key={index}
-                  className={styles.apply}
-                  type="button"
-                  title="Показать описание в словаре"
-                  disabled={templatesStatus !== 'ready'}
-                  onClick={() => {
-                    dispatch(dictionaryFsa.openDictionary());
-                    const item = items.find(
-                      entry =>
-                        entry.name === template.name &&
-                        entry.description === template.description
-                    );
-                    dispatch(dictionaryFsa.selectItem(item ?? template));
-                    setOpen(false);
-                  }}
-                >
-                  {template.name}
-                </button>
-              ))}
             </div>
           ))}
           {sending && (
@@ -274,7 +285,7 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
         </div>
         <form className={styles.composer} onSubmit={sendMessage}>
           <textarea
-            disabled={templatesStatus !== 'ready'}
+            disabled={sending || templatesStatus !== 'ready'}
             value={draft}
             onChange={event => setDraft(event.target.value)}
             onKeyDown={handleInputKeyDown}

@@ -125,15 +125,13 @@
   details { max-height: 150px; overflow: auto; }
 }
 .typing button { margin-left: 10px; cursor: pointer; }
-.apply:disabled { opacity: .55; cursor: default; }
-.apply {
-  display: block;
-  margin-top: 10px;
-  padding: 7px 10px;
+.reference {
+  padding: 0;
   border: 0;
-  border-radius: 6px;
-  color: $auxColor;
-  background: $mainAccent;
+  font: inherit;
+  color: $mainAccent;
+  text-decoration: underline;
+  background: transparent;
   cursor: pointer;
 }
 

@@ -35,7 +35,7 @@ export interface ChatMessage {
   model?: string;
   role: 'user' | 'assistant';
   content: string;
-  templates?: DictionaryEntry[];
+  templates?: Record<string, DictionaryEntry>;
 }
 
 export class OntologyBuildError extends Error {}
@@ -151,10 +151,12 @@ export async function requestChatReply(
   }
   if (!response.ok) throw new Error(result.reply);
   const labels = /^Использованы шаблоны:[^\n]*/im.exec(result.reply);
-  const references = (labels?.[0].match(/\[\d+\]/g) || [])
-    .map(reference => candidates[Number(reference.slice(1, -1)) - 1])
-    .filter(Boolean);
-  return { content: result.reply, templates: Array.from(new Set(references)) };
+  const templates: Record<string, DictionaryEntry> = {};
+  for (const label of labels?.[0].match(/\[\d+\]/g) || []) {
+    const item = candidates[Number(label.slice(1, -1)) - 1];
+    if (item) templates[label] = item;
+  }
+  return { content: result.reply, templates };
 }
 
 async function requestBuildOntologyInternal(
