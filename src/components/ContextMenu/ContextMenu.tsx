@@ -5,7 +5,7 @@ import { RootState } from '../../redux/types';
 import { selectLogs } from '../../containers/Logs';
 import { OntologyBuildError } from '../../redux/helpers/request';
 import InsertActions from '../InsertActions/InsertActions';
-import { insertion, validate } from '../ChatWidget/validation';
+import { insertion, validateFragment } from '../ChatWidget/validation';
 import chat from '../ChatWidget/style.scss';
 import styles from './style.scss';
 import { makeContext, replyFragment } from './context';
@@ -101,17 +101,28 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     if (!fragment)
       return setResult('Вставьте ответ модели в поле «Ответ модели».');
     if (!title.trim()) return setResult('Укажите название онтологии.');
+    const ace = editor.current;
+    if (!ace) return setResult('Редактор ещё не готов.');
+    const doc = ace.getSession().getDocument();
+    const snapshot = {
+      text: ace.getValue(),
+      offset: doc.positionToIndex(ace.getCursorPosition()),
+      title,
+      id: window.serverData.curcnpt_id
+    };
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
     setResult('');
     try {
-      await validate(
-        { text: fragment, title, id: window.serverData.curcnpt_id, offset: 0 },
+      const checked = await validateFragment(
+        snapshot,
         fragment,
         controller.signal
       );
-      setResult('Ядро приняло текст ответа. Изменения не сохранены.');
+      if (!checked)
+        setResult('В ответе только вопросы. Проверять в ядре нечего.');
+      else setResult('Ядро приняло текст ответа. Изменения не сохранены.');
     } catch (error) {
       if (!controller.signal.aborted)
         setResult(

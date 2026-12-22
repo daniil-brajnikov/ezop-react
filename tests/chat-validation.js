@@ -194,6 +194,26 @@ async function test() {
   answer = await run([block('x.') + block('y.'), block(fragment)], [good]);
   assert.strictEqual(answer.attempts, 2);
   assert.strictEqual(texts.length, 1);
+  texts = [];
+  checks = [good];
+  assert.strictEqual(
+    await flow.validateFragment(base, 'Что?', new Controller().signal),
+    false
+  );
+  assert.deepStrictEqual(texts, []);
+  checks = [good];
+  assert.strictEqual(
+    await flow.validateFragment(base, fragment, new Controller().signal),
+    true
+  );
+  assert.deepStrictEqual(texts, [base.text + '\n' + fragment]);
+  checks = [bad, bad];
+  await assert.rejects(
+    flow.validateFragment(base, fragment, new Controller().signal),
+    error =>
+      error.message.includes('Ошибка уже есть в тексте редактора.') &&
+      error.name === 'ошибка.'
+  );
   assert.strictEqual(
     flow.insertion({ text: 'a.\r\nb.', offset: 4 }, 'c.\nd.').combined,
     'a.\r\nc.\r\nd.\r\nb.'

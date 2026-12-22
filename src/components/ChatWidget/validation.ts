@@ -106,6 +106,37 @@ function withoutQuestions(fragment: string) {
   return (result + (pending ? fragment.slice(start) : '')).trim();
 }
 
+// Проверяет ответ модели внутри текущего текста редактора, как чат.
+// false — в ответе только вопросы, проверять в ядре нечего.
+export async function validateFragment(
+  snapshot: Snapshot,
+  fragment: string,
+  signal: AbortSignal
+) {
+  const checked = withoutQuestions(fragment);
+  if (!checked) return false;
+  try {
+    await validate(snapshot, insertion(snapshot, checked).combined, signal);
+  } catch (error) {
+    if (error instanceof OntologyBuildError && snapshot.text.trim()) {
+      try {
+        await validate(snapshot, snapshot.text, signal);
+      } catch (baseError) {
+        if (baseError instanceof OntologyBuildError) {
+          const problem = new OntologyBuildError(
+            'Ошибка уже есть в тексте редактора.\n' + baseError.message
+          );
+          problem.name = baseError.name;
+          throw problem;
+        }
+        throw baseError;
+      }
+    }
+    throw error;
+  }
+  return true;
+}
+
 export const limit = 5;
 
 export async function generate(
