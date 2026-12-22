@@ -96,6 +96,32 @@ const run = (answers, results, snapshot = base) => {
 
 async function test() {
   const fragment = 'x - элемент области a.';
+  const questions = 'Что такое a? Какие элементы\nв области a?';
+  const query = await run([block(questions)], [], { ...base, id: '' });
+  assert.strictEqual(query.fragment, questions);
+  assert.strictEqual(query.validation, 'skipped');
+  assert.deepStrictEqual(texts, []);
+
+  const definition = '«Что?» - имя. /* ? */ x = 1.5.';
+  const mixed = questions + ' ' + definition + '\nКаков x? ' + fragment;
+  const reply = await run([block(mixed)], [good]);
+  assert.strictEqual(reply.fragment, mixed);
+  assert.strictEqual(reply.validation, 'definitions');
+  assert.deepStrictEqual(texts, [
+    base.text + '\n' + definition + ' ' + fragment
+  ]);
+
+  const fixed = await run(
+    [block('ошибка. Что?'), block(fragment + ' Что?')],
+    [bad, good, good]
+  );
+  assert.strictEqual(fixed.fragment, fragment + ' Что?');
+  assert.deepStrictEqual(texts, [
+    base.text + '\nошибка.',
+    base.text,
+    base.text + '\n' + fragment
+  ]);
+
   const first = block('ошибка.');
   const response = (body, status = 200) => ({
     ok: status === 200,

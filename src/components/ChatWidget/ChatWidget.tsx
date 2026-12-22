@@ -210,7 +210,7 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
         <div ref={feed} className={styles.messages} aria-live="polite">
           {!saved && (
             <div role="status">
-              Для проверки и вставки один раз сохраните новый черновик.
+              Для проверки определений один раз сохраните новый черновик.
             </div>
           )}
           {messages.length === 0 && (
@@ -241,7 +241,12 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
               {message.fragment && (
                 <>
                   <small>
-                    Проверено ядром · попытка {message.attempts} из {limit}
+                    {message.validation === 'skipped'
+                      ? 'Вопросы без проверки'
+                      : message.validation === 'definitions'
+                      ? 'Проверены только определения'
+                      : 'Проверено ядром'}{' '}
+                    · попытка {message.attempts} из {limit}
                   </small>
                   {message.inserted && <small>Вставлено</small>}
                   <InsertActions

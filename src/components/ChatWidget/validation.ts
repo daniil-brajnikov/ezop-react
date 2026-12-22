@@ -15,6 +15,7 @@ export interface Snapshot {
 
 export interface Answer extends ChatMessage {
   fragment?: string;
+  validation?: 'definitions' | 'skipped';
   attempts?: number;
   problem?: string;
   inserted?: boolean;
@@ -81,6 +82,30 @@ function feedback(error: OntologyBuildError, fragment: string, suffix: string) {
   );
 }
 
+// Разбираем только блок модели. Незавершённый текст оставляем для диагностики.
+function withoutQuestions(fragment: string) {
+  const tokens = /\/\*[\s\S]*?(?:\*\/|$)|%%[^\r\n]*|"(?:\\.|[^"\\])*"?|«[^»]*»?|\d+\.\d+|[.?]|[^\s]/g;
+  let start = 0;
+  let result = '';
+  let hasQuestion = false;
+  let pending = false;
+  let token;
+  while ((token = tokens.exec(fragment))) {
+    const value = token[0];
+    if (value.startsWith('/*') || value.startsWith('%%')) continue;
+    if (value === '?' || value === '.') {
+      if (value === '.') result += fragment.slice(start, tokens.lastIndex);
+      else hasQuestion = true;
+      start = tokens.lastIndex;
+      pending = false;
+    } else {
+      pending = true;
+    }
+  }
+  if (!hasQuestion) return fragment;
+  return (result + (pending ? fragment.slice(start) : '')).trim();
+}
+
 export const limit = 5;
 
 export async function generate(
@@ -133,13 +158,12 @@ export async function generate(
       };
     } else {
       answer.attempts = attempt;
+      const checked = withoutQuestions(fragment);
+      if (!checked) return { ...answer, fragment, validation: 'skipped' };
+      if (checked !== fragment) answer.validation = 'definitions';
       progress('Проверяю в ядре… ' + count);
       try {
-        await validate(
-          snapshot,
-          insertion(snapshot, fragment).combined,
-          signal
-        );
+        await validate(snapshot, insertion(snapshot, checked).combined, signal);
         return { ...answer, fragment };
       } catch (error) {
         if (signal.aborted) throw error;
@@ -162,7 +186,7 @@ export async function generate(
         }
         correction = feedback(
           error,
-          fragment,
+          checked,
           snapshot.text.slice(snapshot.offset)
         );
       }
