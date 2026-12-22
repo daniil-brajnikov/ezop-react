@@ -98,20 +98,20 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     if (active.current) return;
     setManual('');
     setNotice('');
-    const text = editor.current?.getValue();
-    if (!text?.trim() || !title.trim())
-      return setResult('Укажите название и текст онтологии.');
+    if (!fragment)
+      return setResult('Вставьте ответ модели в поле «Ответ модели».');
+    if (!title.trim()) return setResult('Укажите название онтологии.');
     const controller = new AbortController();
     active.current = controller;
     setBusy(true);
     setResult('');
     try {
       await validate(
-        { text, title, id: window.serverData.curcnpt_id, offset: 0 },
-        text,
+        { text: fragment, title, id: window.serverData.curcnpt_id, offset: 0 },
+        fragment,
         controller.signal
       );
-      setResult('Ядро приняло текст. Изменения не сохранены.');
+      setResult('Ядро приняло текст ответа. Изменения не сохранены.');
     } catch (error) {
       if (!controller.signal.aborted)
         setResult(
@@ -134,7 +134,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
         className={chat.launcher + ' ' + styles.trigger}
         type="button"
         aria-haspopup="dialog"
-        title="Контекст для ИИ, логи и проверка текста"
+        title="Контекст для ИИ, логи и проверка ответа модели"
         onClick={() => {
           setNotice('');
           setManual('');
@@ -202,7 +202,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
             Скопировать логи
           </button>
           <button type="button" disabled={busy} onClick={check}>
-            {busy ? 'Проверяем…' : 'Проверить текст без сохранения'}
+            {busy ? 'Проверяем…' : 'Проверить ответ без сохранения'}
           </button>
           {result && <pre role="status">{result}</pre>}
           {result && (
