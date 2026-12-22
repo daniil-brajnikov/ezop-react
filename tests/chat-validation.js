@@ -134,6 +134,11 @@ async function test() {
     [base.text, base.text]
   );
   const retry = requests[1].messages;
+  const correction = retry[retry.length - 1].content;
+  assert(
+    correction.includes('Пересмотри выбор шаблона и типы его аргументов.')
+  );
+  assert(correction.includes('Верни весь исправленный фрагмент'));
   assert.strictEqual(retry[1].content, first);
   assert(retry[2].content.includes('Входное выражение неправильно!'));
   assert(!retry[2].content.includes('curcnpt_id'));
