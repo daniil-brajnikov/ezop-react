@@ -175,7 +175,8 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
           )}
           {messages.length === 0 && (
             <div className={styles.welcome}>
-              Задайте вопрос по доступным шаблонам из словаря
+              Задайте вопрос по онтологии. Модель получит словарь и весь текст
+              редактора, включая несохранённые изменения.
             </div>
           )}
           {messages.map((message, index) => (

@@ -129,6 +129,10 @@ async function test() {
     base.text,
     base.text + '\n' + fragment
   ]);
+  assert.deepStrictEqual(
+    requests.map(item => item.ontologyText),
+    [base.text, base.text]
+  );
   const retry = requests[1].messages;
   assert.strictEqual(retry[1].content, first);
   assert(retry[2].content.includes('Входное выражение неправильно!'));

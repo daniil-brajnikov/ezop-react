@@ -98,6 +98,7 @@ export async function requestChatReply(
   messages: ChatMessage[],
   candidates: DictionaryEntry[],
   model: string,
+  ontologyText: string,
   signal?: AbortSignal
 ) {
   const endpoint = window.serverData.llmChatUrl;
@@ -119,6 +120,7 @@ export async function requestChatReply(
       body: JSON.stringify({
         messages: getChatMessages(messages),
         model,
+        ontologyText,
         candidates
       })
     });

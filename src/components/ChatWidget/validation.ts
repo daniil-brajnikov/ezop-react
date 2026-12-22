@@ -57,7 +57,7 @@ export async function validate(
   }
 }
 
-// Не передаём модели весь черновик и журнал уже выполненных команд.
+// В диагностике оставляем только отклонённый фрагмент и последние сообщения ядра.
 function feedback(error: OntologyBuildError, fragment: string, suffix: string) {
   const rest = error.name.replace(/\r/g, '').trim();
   const tail = suffix.replace(/\r/g, '').trim();
@@ -97,7 +97,13 @@ export async function generate(
     if (signal.aborted) throw new Error('Остановлено');
     let reply;
     try {
-      reply = await requestChatReply(messages, items, model, signal);
+      reply = await requestChatReply(
+        messages,
+        items,
+        model,
+        snapshot.text,
+        signal
+      );
     } catch (error) {
       if (signal.aborted) throw error;
       const message = 'Попытка ' + count + '. ' + error.message;
