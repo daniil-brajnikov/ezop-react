@@ -79,7 +79,7 @@ const bad =
 const block = text =>
   '```ezop\n' + text + '\n```\nИспользованы шаблоны: [1], [99999], [1]';
 const base = { text: 'a - область.', offset: 12, title: 'Тест', id: '123' };
-const run = (answers, results, snapshot = base) => {
+const run = (answers, results, snapshot = base, reasoning) => {
   replies = answers;
   checks = results;
   requests = [];
@@ -90,7 +90,8 @@ const run = (answers, results, snapshot = base) => {
     'Qwen3.8-27B',
     snapshot,
     new Controller().signal,
-    status => assert(status.length > 0)
+    status => assert(status.length > 0),
+    reasoning
   );
 };
 
@@ -122,7 +123,13 @@ async function test() {
     base.text + '\n' + fragment
   ]);
 
+  assert(requests.every(item => item.reasoning === false));
   const first = block('ошибка.');
+  await run([first, block(fragment)], [bad, good, good], base, true);
+  assert.deepStrictEqual(
+    requests.map(item => item.reasoning),
+    [true, true]
+  );
   const response = (body, status = 200) => ({
     ok: status === 200,
     status,

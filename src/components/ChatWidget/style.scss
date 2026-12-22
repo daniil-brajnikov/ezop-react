@@ -142,7 +142,7 @@
 
 .composer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, max-content) 1fr 36px;
   align-items: center;
   gap: 8px;
   margin: 12px;
@@ -171,6 +171,19 @@
     cursor: pointer;
     &:disabled { opacity: .5; cursor: default; }
     &:focus-visible { outline: 2px solid $mainAccent; outline-offset: 1px; }
+  }
+
+  > label {
+    display: flex;
+    align-items: center;
+    justify-self: start;
+    gap: 6px;
+    min-height: 36px;
+    font-size: 14px;
+    cursor: pointer;
+
+    input { margin: 0; accent-color: $mainAccent; cursor: inherit; }
+    input:disabled { cursor: default; }
   }
 
   > button {
@@ -237,6 +250,14 @@
     button { display: block; width: 100%; }
     button::before { content: ''; display: inline-block; width: 20px; }
     button[aria-pressed=true]::before { content: '✓'; color: $mainAccent; }
+  }
+}
+
+@media (max-width: 480px) {
+  .composer {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    > label { grid-column: 1; grid-row: 3; }
+    > button { grid-column: 2; grid-row: 2; }
   }
 }
 

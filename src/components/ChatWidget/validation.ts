@@ -114,7 +114,8 @@ export async function generate(
   model: string,
   snapshot: Snapshot,
   signal: AbortSignal,
-  progress: (text: string) => void
+  progress: (text: string) => void,
+  reasoning = false
 ): Promise<Answer> {
   let messages = history;
   let originalChecked = !snapshot.text.trim();
@@ -130,7 +131,8 @@ export async function generate(
         items,
         model,
         snapshot.text,
-        signal
+        signal,
+        reasoning
       );
     } catch (error) {
       if (signal.aborted) throw error;

@@ -34,6 +34,10 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [model, setModel] = useState(models[0]);
+  const [reasoningByModel, setReasoningByModel] = useState<
+    Record<string, boolean>
+  >({});
+  const reasoning = reasoningByModel[model] ?? false;
   const [choosing, setChoosing] = useState(false);
   const modelButton = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState('');
@@ -130,7 +134,8 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
         model,
         snapshot(),
         signal,
-        setProgress
+        setProgress,
+        reasoning
       );
       if (!signal.aborted) setMessages(next.concat(result));
     });
@@ -342,6 +347,20 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
               </div>
             )}
           </div>
+          <label title="Модель может отвечать дольше">
+            <input
+              type="checkbox"
+              checked={reasoning}
+              disabled={sending}
+              onChange={event =>
+                setReasoningByModel({
+                  ...reasoningByModel,
+                  [model]: event.target.checked
+                })
+              }
+            />
+            Рассуждения
+          </label>
           <button
             type="submit"
             disabled={!draft.trim() || sending || templatesStatus !== 'ready'}
