@@ -2,8 +2,10 @@ import React, { FC, useEffect, useRef, useState } from 'react';
 import { Ace } from 'ace-builds';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../redux/types';
-import { selectLogs } from '../../containers/Logs';
 import { OntologyBuildError } from '../../redux/helpers/request';
+import CopyIcon from '../../icons/Copy.svg';
+import DownloadIcon from '../../icons/Download.svg';
+import Button from '../Button/Button';
 import InsertActions from '../InsertActions/InsertActions';
 import { insertion, validateFragment } from '../ChatWidget/validation';
 import chat from '../ChatWidget/style.scss';
@@ -18,7 +20,6 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     (s: RootState) => s.dictionary
   );
   const title = useSelector((s: RootState) => s.ontology.name);
-  const logs = useSelector(selectLogs);
   const [notice, setNotice] = useState('');
   const [result, setResult] = useState('');
   const [manual, setManual] = useState('');
@@ -98,8 +99,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     if (active.current) return;
     setManual('');
     setNotice('');
-    if (!fragment)
-      return setResult('Вставьте ответ модели в поле «Ответ модели».');
+    if (!fragment) return setResult('Вставьте ответ внешнего чата.');
     if (!title.trim()) return setResult('Укажите название онтологии.');
     const ace = editor.current;
     if (!ace) return setResult('Редактор ещё не готов.');
@@ -145,7 +145,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
         className={chat.launcher + ' ' + styles.trigger}
         type="button"
         aria-haspopup="dialog"
-        title="Контекст для ИИ, логи и проверка ответа модели"
+        title="Контекст для ИИ и проверка ответа модели"
         onClick={() => {
           setNotice('');
           setManual('');
@@ -173,24 +173,22 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
           </button>
         </div>
         <div className={styles.body}>
-          <p>
-            В контекст входят инструкция, словарь и весь текст редактора,
-            включая комментарии и несохранённые изменения.
-          </p>
-          <button
-            type="button"
-            disabled={!ready}
-            onClick={() => exportContext(false)}
-          >
-            Скопировать контекст
-          </button>
-          <button
-            type="button"
-            disabled={!ready}
-            onClick={() => exportContext(true)}
-          >
-            Скачать контекст (.md)
-          </button>
+          <div className={styles.contextActions}>
+            <Button
+              title="Скопировать контекст"
+              isDisabled={!ready}
+              onClick={() => exportContext(false)}
+            >
+              <CopyIcon width={24} />
+            </Button>
+            <Button
+              title="Скачать контекст (.md)"
+              isDisabled={!ready}
+              onClick={() => exportContext(true)}
+            >
+              <DownloadIcon width={24} />
+            </Button>
+          </div>
           {!ready &&
             (templatesStatus === 'loading' ? (
               'Загружаются шаблоны…'
@@ -199,28 +197,26 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
                 Нет шаблонов. Загрузить повторно
               </button>
             ))}
-          <label>
-            Ответ модели
-            <textarea
-              rows={4}
-              value={reply}
-              onChange={event => setReply(event.target.value)}
-              placeholder="Вставьте ответ внешнего чата"
-            />
-          </label>
-          <InsertActions text={fragment} onInsert={insertIntoText} />
-          <button type="button" disabled={!logs} onClick={() => copy(logs)}>
-            Скопировать логи
-          </button>
-          <button type="button" disabled={busy} onClick={check}>
-            {busy ? 'Проверяем…' : 'Проверить ответ без сохранения'}
-          </button>
-          {result && <pre role="status">{result}</pre>}
-          {result && (
-            <button type="button" onClick={() => copy(result)}>
-              Скопировать результат проверки
+          <textarea
+            rows={4}
+            value={reply}
+            onChange={event => setReply(event.target.value)}
+            aria-label="Ответ модели"
+            placeholder="Вставьте ответ внешнего чата"
+          />
+          <div className={styles.checkActions}>
+            <button type="button" disabled={busy} onClick={check}>
+              {busy ? 'Проверяем…' : 'Проверить'}
             </button>
-          )}
+            <button
+              type="button"
+              disabled={!result}
+              onClick={() => copy(result)}
+            >
+              Скопировать диагностику
+            </button>
+          </div>
+          {result && <pre role="status">{result}</pre>}
           {notice && <span role="status">{notice}</span>}
           {manual && (
             <textarea
@@ -231,6 +227,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
               onFocus={e => e.target.select()}
             />
           )}
+          <InsertActions text={fragment} onInsert={insertIntoText} />
         </div>
       </dialog>
     </>

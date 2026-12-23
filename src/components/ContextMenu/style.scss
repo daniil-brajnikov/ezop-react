@@ -36,15 +36,8 @@
   font-size: 14px;
   line-height: 1.4;
 
-  > label {
-    display: grid;
-    gap: 6px;
-    font-size: 13px;
-    color: $mainColorS;
-  }
-
   > div { padding: 0; background: transparent; }
-  p, pre { margin: 0; }
+  pre { margin: 0; }
   pre, textarea {
     max-height: 25vh;
     overflow: auto;
@@ -65,7 +58,7 @@
     &:focus-visible { outline: 2px solid $mainAccent; outline-offset: 1px; }
   }
 
-  > button {
+  > button, .checkActions > button {
     padding: 10px 12px;
     background: $mainBackS;
     border: 1px solid transparent;
@@ -76,4 +69,16 @@
     &:hover:not(:disabled), &:focus-visible { border-color: $mainAccent; }
     &:disabled { opacity: .6; cursor: default; }
   }
+}
+
+.contextActions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.checkActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
