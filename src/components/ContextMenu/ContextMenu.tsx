@@ -7,7 +7,11 @@ import CopyIcon from '../../icons/Copy.svg';
 import DownloadIcon from '../../icons/Download.svg';
 import Button from '../Button/Button';
 import InsertActions from '../InsertActions/InsertActions';
-import { insertion, validateFragment } from '../ChatWidget/validation';
+import {
+  correctionRequest,
+  insertion,
+  validateFragment
+} from '../ChatWidget/validation';
 import chat from '../ChatWidget/style.scss';
 import styles from './style.scss';
 import { makeContext, replyFragment } from './context';
@@ -24,8 +28,10 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
   const [result, setResult] = useState('');
   const [manual, setManual] = useState('');
   const [reply, setReply] = useState('');
+  const [correction, setCorrection] = useState('');
   const [busy, setBusy] = useState(false);
   const active = useRef<AbortController | null>(null);
+  const replyRevision = useRef(0);
 
   useEffect(() => {
     const node = dialog.current;
@@ -99,6 +105,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
     if (active.current) return;
     setManual('');
     setNotice('');
+    setCorrection('');
     if (!fragment) return setResult('Вставьте ответ внешнего чата.');
     if (!title.trim()) return setResult('Укажите название онтологии.');
     const ace = editor.current;
@@ -111,6 +118,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
       id: window.serverData.curcnpt_id
     };
     const controller = new AbortController();
+    const revision = replyRevision.current;
     active.current = controller;
     setBusy(true);
     setResult('');
@@ -124,7 +132,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
         setResult('В ответе только вопросы. Проверять в ядре нечего.');
       else setResult('Ядро приняло текст ответа. Изменения не сохранены.');
     } catch (error) {
-      if (!controller.signal.aborted)
+      if (!controller.signal.aborted) {
         setResult(
           error instanceof OntologyBuildError
             ? ['Ошибка проверки', error.name, error.message]
@@ -132,6 +140,9 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
                 .join('\n')
             : error.message
         );
+        if (revision === replyRevision.current)
+          setCorrection(correctionRequest(error, snapshot, fragment));
+      }
     } finally {
       active.current = null;
       setBusy(false);
@@ -151,6 +162,8 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
           setManual('');
           setResult('');
           setReply('');
+          setCorrection('');
+          replyRevision.current += 1;
           dialog.current?.showModal();
         }}
       >
@@ -200,7 +213,15 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
           <textarea
             rows={4}
             value={reply}
-            onChange={event => setReply(event.target.value)}
+            onChange={event => {
+              setReply(event.target.value);
+              if (manual && manual === correction) {
+                setManual('');
+                setNotice('');
+              }
+              setCorrection('');
+              replyRevision.current += 1;
+            }}
             aria-label="Ответ модели"
             placeholder="Вставьте ответ внешнего чата"
           />
@@ -217,6 +238,13 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
             </button>
           </div>
           {result && <pre role="status">{result}</pre>}
+          <button
+            type="button"
+            disabled={!correction || busy}
+            onClick={() => copy(correction)}
+          >
+            Скопировать запрос на исправление
+          </button>
           {notice && <span role="status">{notice}</span>}
           {manual && (
             <textarea

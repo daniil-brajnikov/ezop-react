@@ -212,7 +212,35 @@ async function test() {
     flow.validateFragment(base, fragment, new Controller().signal),
     error =>
       error.message.includes('Ошибка уже есть в тексте редактора.') &&
-      error.name === 'ошибка.'
+      error.name === 'ошибка.' &&
+      flow.correctionRequest(error, base, fragment) === ''
+  );
+  const correctionSnapshot = { ...base, text: 'a.\nb.', offset: 3 };
+  const rejectedFragment = 'x. ошибка. Что?';
+  checks = ['ошибка.\nb.' + bad.slice('ошибка.'.length), good];
+  await assert.rejects(
+    flow.validateFragment(
+      correctionSnapshot,
+      rejectedFragment,
+      new Controller().signal
+    ),
+    error => {
+      const message = flow.correctionRequest(
+        error,
+        correctionSnapshot,
+        rejectedFragment
+      );
+      assert(message.includes('```ezop\n' + rejectedFragment + '\n```'));
+      assert(message.includes('Необработанный остаток:\nошибка.\n\n'));
+      assert(message.includes('Входное выражение неправильно!'));
+      assert(!message.includes('curcnpt_id'));
+      assert(!message.includes('b.'));
+      return true;
+    }
+  );
+  assert.strictEqual(
+    flow.correctionRequest(new Error('Сбой связи'), base, fragment),
+    ''
   );
   assert.strictEqual(
     flow.insertion({ text: 'a.\r\nb.', offset: 4 }, 'c.\nd.').combined,

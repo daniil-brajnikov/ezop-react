@@ -58,8 +58,14 @@ export async function validate(
   }
 }
 
-// В диагностике оставляем только отклонённый фрагмент и последние сообщения ядра.
-function feedback(error: OntologyBuildError, fragment: string, suffix: string) {
+class EditorBuildError extends OntologyBuildError {}
+
+// Из необработанного остатка исключаем текст редактора после места вставки.
+function rejectionDetails(
+  error: OntologyBuildError,
+  fragment: string,
+  suffix: string
+) {
   const rest = error.name.replace(/\r/g, '').trim();
   const tail = suffix.replace(/\r/g, '').trim();
   const part =
@@ -70,11 +76,17 @@ function feedback(error: OntologyBuildError, fragment: string, suffix: string) {
   const lines = diagnostic
     .split('\n')
     .filter(line => !/curcnpt_id:|[a-z]:[\\/]/i.test(line) && line.trim());
+  return { rejected, diagnostic: lines.join('\n') };
+}
+
+// Для автоматического исправления ограничиваем объём диагностики.
+function feedback(error: OntologyBuildError, fragment: string, suffix: string) {
+  const { rejected, diagnostic } = rejectionDetails(error, fragment, suffix);
   return (
     'Ядро отклонило предложенный текст.\n\nНеобработанный остаток:\n' +
     rejected.slice(0, 900) +
     '\n\nДиагностика ядра:\n' +
-    lines.join('\n').slice(-1000) +
+    diagnostic.slice(-1000) +
     '\n\nПроверь первое необработанное предложение.\n' +
     'Пересмотри выбор шаблона и типы его аргументов.\n' +
     'Исправь причину ошибки. Не повторяй отклонённый вариант без изменений.\n' +
@@ -106,6 +118,44 @@ function withoutQuestions(fragment: string) {
   return (result + (pending ? fragment.slice(start) : '')).trim();
 }
 
+export function correctionRequest(
+  error: Error,
+  snapshot: Snapshot,
+  fragment: string
+) {
+  if (
+    !(error instanceof OntologyBuildError) ||
+    error instanceof EditorBuildError
+  )
+    return '';
+
+  const { rejected, diagnostic } = rejectionDetails(
+    error,
+    withoutQuestions(fragment),
+    snapshot.text.slice(snapshot.offset)
+  );
+
+  return `Ядро ЭЗОП отклонило предложенный тобой код.
+
+Проверенный фрагмент:
+
+\`\`\`ezop
+${fragment}
+\`\`\`
+
+Необработанный остаток:
+${rejected}
+
+Диагностика ядра:
+${diagnostic}
+
+Проверь первое необработанное предложение, выбор шаблонов и типы их аргументов.
+
+Исправь причину ошибки, сохраняя исходный смысл задачи.
+
+Верни весь исправленный фрагмент, включая ранее принятые предложения, в одном блоке Markdown с меткой ezop.`;
+}
+
 // Проверяет ответ модели внутри текущего текста редактора, как чат.
 // false — в ответе только вопросы, проверять в ядре нечего.
 export async function validateFragment(
@@ -123,7 +173,7 @@ export async function validateFragment(
         await validate(snapshot, snapshot.text, signal);
       } catch (baseError) {
         if (baseError instanceof OntologyBuildError) {
-          const problem = new OntologyBuildError(
+          const problem = new EditorBuildError(
             'Ошибка уже есть в тексте редактора.\n' + baseError.message
           );
           problem.name = baseError.name;
