@@ -3,9 +3,6 @@ import { Ace } from 'ace-builds';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../redux/types';
 import { OntologyBuildError } from '../../redux/helpers/request';
-import CopyIcon from '../../icons/Copy.svg';
-import DownloadIcon from '../../icons/Download.svg';
-import Button from '../Button/Button';
 import InsertActions from '../InsertActions/InsertActions';
 import {
   correctionRequest,
@@ -186,21 +183,21 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
           </button>
         </div>
         <div className={styles.body}>
-          <div className={styles.contextActions}>
-            <Button
-              title="Скопировать контекст"
-              isDisabled={!ready}
+          <div className={styles.actionRow}>
+            <button
+              type="button"
+              disabled={!ready}
               onClick={() => exportContext(false)}
             >
-              <CopyIcon width={24} />
-            </Button>
-            <Button
-              title="Скачать контекст (.md)"
-              isDisabled={!ready}
+              Скопировать контекст
+            </button>
+            <button
+              type="button"
+              disabled={!ready}
               onClick={() => exportContext(true)}
             >
-              <DownloadIcon width={24} />
-            </Button>
+              Скачать контекст (.md)
+            </button>
           </div>
           {!ready &&
             (templatesStatus === 'loading' ? (
@@ -225,7 +222,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
             aria-label="Ответ модели"
             placeholder="Вставьте ответ внешнего чата"
           />
-          <div className={styles.checkActions}>
+          <div className={styles.actionRow}>
             <button type="button" disabled={busy} onClick={check}>
               {busy ? 'Проверяем…' : 'Проверить'}
             </button>

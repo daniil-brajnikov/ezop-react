@@ -1,8 +1,7 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
+    actionRow: string;
     body: string;
-    checkActions: string;
-    contextActions: string;
     panel: string;
     trigger: string;
   }
