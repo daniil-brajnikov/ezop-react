@@ -77,17 +77,41 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
     let error = '';
     let logs = '';
     let status: ExecutionStatus;
+    let saved = false;
+    let saveError: Error | undefined;
+
     try {
-      logs = await requestBuildOntology(value, name);
-      window.refreshTemplates?.();
-      status = 'success';
-      statusText = 'Онтология построена';
+      if (window.serverData.ontology.isDraft && value != '' && name != '') {
+        await requestSaveOntology(value, name, 'CC');
+        saved = true;
+      }
     } catch (err) {
       console.error(err);
-      error = err.name;
-      logs = err.message;
+      saveError = err;
+    }
+
+    if (saveError) {
+      error = saveError.name;
+      logs = saveError.message;
       status = 'error';
-      statusText = 'Ошибка построения';
+      statusText = 'Ошибка сохранения. Построение не выполнено';
+    } else {
+      try {
+        logs = await requestBuildOntology(value, name);
+        window.refreshTemplates?.();
+        status = 'success';
+        statusText = saved
+          ? 'Черновик сохранён и построен'
+          : 'Онтология построена';
+      } catch (err) {
+        console.error(err);
+        error = err.name;
+        logs = err.message;
+        status = 'error';
+        statusText = saved
+          ? 'Черновик сохранён, ошибка построения'
+          : 'Ошибка построения';
+      }
     }
 
     dispatch(

@@ -164,7 +164,7 @@ export async function requestChatReply(
 async function requestBuildOntologyInternal(
   text: string,
   title: string,
-  saveIfNew: boolean,
+  isBuild: boolean,
   signal?: AbortSignal
 ) {
   if (text == '' || title == '') {
@@ -173,13 +173,9 @@ async function requestBuildOntologyInternal(
     );
   }
   const inset = 'CC';
-  if (saveIfNew && window.serverData.curcnpt_id == '') {
-    // eslint-disable-next-line @typescript-eslint/no-use-before-define
-    await requestSaveOntology(text, title, inset);
-  }
 
   const formData = new FormData();
-  formData.append('menu_item', saveIfNew ? 'CC_build_all' : 'CC_validate_only');
+  formData.append('menu_item', isBuild ? 'CC_build_all' : 'CC_validate_only');
   formData.append('curcnpt_text', text);
   formData.append('inset', inset);
   formData.append('curcnpt_name', title);
@@ -196,11 +192,11 @@ async function requestBuildOntologyInternal(
     signal
   });
 
-  if (!saveIfNew && !res.ok)
+  if (!isBuild && !res.ok)
     throw new Error('Ядро не ответило. HTTP ' + res.status);
   const parsed = await parseResponseWithDivider(res);
   if (
-    !saveIfNew &&
+    !isBuild &&
     (parsed.length !== 2 ||
       !/curcnpt_id:\s*\d+\s*$/.test(parsed[1]) ||
       /PROGRAM ERROR/i.test(parsed[1]))
@@ -250,6 +246,7 @@ async function requestSaveProlog(text: string, title: string, inset: string) {
     method: 'POST',
     body: params
   });
+  if (!res.ok) throw new Error('Ядро не ответило. HTTP ' + res.status + '.');
   const parsed = await parseResponseWithDivider(res);
   if (parsed[0] != '') {
     parsed[0] = parsed[0].trim();
@@ -279,11 +276,19 @@ async function requestSaveDrupal(text: string, title: string) {
       body: params
     }
   );
+  if (!res.ok)
+    throw new Error(
+      'Не удалось сохранить черновик на сервере (HTTP ' + res.status + ').'
+    );
   const resStr = await res.text();
-  return resStr
+  const result = resStr
     .split('<html>')[0]
     .trim()
     .replace(/(<([^>]+)>)/gi, '');
+  if (!result) {
+    throw new Error('Сервер не подтвердил сохранение черновика.');
+  }
+  return result;
 }
 
 export async function requestSaveOntology(
