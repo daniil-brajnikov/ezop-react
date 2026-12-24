@@ -373,6 +373,7 @@ const ChatWidget: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
       <button
         className={styles.launcher}
         type="button"
+        disabled
         onClick={togglePanel}
         aria-label={open ? 'Свернуть чат' : 'Открыть чат'}
         aria-expanded={open}

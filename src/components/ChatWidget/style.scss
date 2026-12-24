@@ -23,7 +23,8 @@
   cursor: pointer;
 
   svg { width: 27px; height: 27px; fill: none; stroke: $auxColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  &:hover { filter: brightness(.96); }
+  &:disabled { opacity: .5; cursor: default; }
+  &:hover:not(:disabled) { filter: brightness(.96); }
   &:focus-visible { outline: 3px solid rgba(119, 144, 255, .45); outline-offset: 3px; }
 }
 
