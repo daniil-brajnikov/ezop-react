@@ -23,12 +23,15 @@ const compactLogs = (value: string) => {
   return compacted.join('\n');
 };
 
-export const selectLogs = (state: RootState) => {
+const latestResult = (state: RootState) => {
   const { ontology, query } = state;
   const ontologyIsLatest =
     ontology.status !== 'idle' || query.status === 'idle';
-  const value = ontologyIsLatest ? ontology.logs : query.logs;
-  return compactLogs(value || '');
+  return ontologyIsLatest ? ontology : query;
+};
+
+export const selectLogs = (state: RootState) => {
+  return compactLogs(latestResult(state).logs || '');
 };
 
 const Logs: FC<Props & { value: string; diagnostic: string }> = ({
@@ -37,20 +40,26 @@ const Logs: FC<Props & { value: string; diagnostic: string }> = ({
   diagnostic
 }) => {
   const [notice, setNotice] = useState('');
+  React.useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 1800);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(diagnostic);
-      setNotice('Диагностика скопирована.');
+      setNotice('Скопировано');
     } catch {
-      setNotice('Не удалось скопировать. Разрешите доступ к буферу обмена.');
+      window.prompt('Скопируйте запрос вручную (Ctrl+C)', diagnostic);
     }
   };
   return (
     <SideBox
       name="Логи"
-      value={notice ? `${value}\n\n${notice}` : value}
+      value={value}
       className={className}
-      actionLabel="Скопировать для диагностики"
+      actionLabel={diagnostic ? notice || 'Для ИИ' : undefined}
+      actionTitle="Скопировать запрос на исправление для ИИ"
       onAction={copy}
     />
   );
@@ -58,21 +67,12 @@ const Logs: FC<Props & { value: string; diagnostic: string }> = ({
 
 const mapState = (state: RootState, ownProps: Props) => {
   const logs = selectLogs(state) || 'Нет сообщений';
-  const { ontology, query } = state;
-  const diagnostic = [
-    'Диагностика редактора ЭЗОП',
-    `Онтология: ${ontology.name}`,
-    '',
-    'Текст онтологии:',
-    ontology.value,
-    '',
-    'Текст запроса:',
-    query.value,
-    '',
-    'Логи:',
-    logs
-  ].join('\n');
-  return { value: logs, diagnostic, className: ownProps.className };
+  const result = latestResult(state);
+  return {
+    value: logs,
+    diagnostic: result.status === 'error' ? result.diagnostic || '' : '',
+    className: ownProps.className
+  };
 };
 
 export default connect(mapState)(Logs);

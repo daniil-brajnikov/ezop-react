@@ -38,6 +38,12 @@ export interface ChatMessage {
   templates?: Record<string, DictionaryEntry>;
 }
 
+export class QueryRemainderError extends Error {
+  constructor(message: string, public remainder: string) {
+    super(message);
+  }
+}
+
 export class OntologyBuildError extends Error {}
 
 function getChatMessages(messages: ChatMessage[]) {
@@ -89,7 +95,10 @@ export async function requestRunCommand(cmd: string) {
     (await parseResponseWithDivider(res, true)) ?? [];
   const rest = restPart.replace(/\[\d+\]/g, '').trim();
   if (rest != '') {
-    throw new Error(logsPart.replace(/\[\d+\]/g, '').trim());
+    throw new QueryRemainderError(
+      logsPart.replace(/\[\d+\]/g, '').trim(),
+      rest
+    );
   }
   return [answerPart, logsPart];
 }

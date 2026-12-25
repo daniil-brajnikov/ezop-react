@@ -21,6 +21,7 @@ export interface Query {
   value: string;
   error: string;
   logs: string;
+  diagnostic?: string;
   status: ExecutionStatus;
 }
 export interface Answer {

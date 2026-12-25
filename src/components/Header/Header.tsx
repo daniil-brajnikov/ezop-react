@@ -8,13 +8,16 @@ interface Props {
   onIconClick?(): void;
 }
 
-const Header: FC<Props> = ({ name, icon, onIconClick }) => {
+const Header: FC<Props> = ({ name, icon, onIconClick, children }) => {
   return (
     <div className={styles.header}>
       <span className={styles.name}>{name}</span>
-      <Button className={styles.collapseIcon} onClick={onIconClick}>
-        {icon}
-      </Button>
+      {children ||
+        (onIconClick && (
+          <Button className={styles.collapseIcon} onClick={onIconClick}>
+            {icon}
+          </Button>
+        ))}
     </div>
   );
 };

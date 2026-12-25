@@ -1,8 +1,10 @@
+import { correction } from '../helpers/correction';
 import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
 import { changeFontSize } from '../helpers/misc';
 import { Query, RootState, AppThunk } from '../types';
 import {
+  OntologyBuildError,
   requestBuildOntology,
   requestSaveOntology,
   requestPublishOntology
@@ -68,12 +70,16 @@ export const ontologyReducer = withState(initialState)
     ...state,
     statusText: payload
   }))
-  .add(fsa.setOntology, (state, { payload: { error, logs, status } }) => ({
-    ...state,
-    error,
-    logs,
-    status
-  }));
+  .add(
+    fsa.setOntology,
+    (state, { payload: { error, logs, status, diagnostic } }) => ({
+      ...state,
+      error,
+      diagnostic,
+      logs,
+      status
+    })
+  );
 
 export const buildOntology = (): AppThunk => async (dispatch, getState) => {
   if (getState().operation) return;
@@ -85,6 +91,7 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
     }: RootState = getState();
 
     let statusText;
+    let diagnostic: string | undefined;
     let error = '';
     let logs = '';
     let status: ExecutionStatus;
@@ -104,6 +111,7 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
     if (saveError) {
       error = saveError.name;
       logs = saveError.message;
+      diagnostic = correction('Сохранить черновик перед построением', logs);
       status = 'error';
       statusText = 'Ошибка сохранения. Построение не выполнено';
     } else {
@@ -121,6 +129,12 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
         console.error(err);
         error = err.name;
         logs = err.message;
+        diagnostic = correction(
+          'Построить онтологию',
+          logs,
+          value,
+          err instanceof OntologyBuildError ? error : ''
+        );
         status = 'error';
         statusText = saved
           ? 'Черновик сохранён, ошибка построения'
@@ -130,6 +144,7 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
 
     dispatch(
       fsa.setOntology({
+        diagnostic,
         error,
         logs,
         status
@@ -171,6 +186,10 @@ export const saveOntology = (): AppThunk => async (dispatch, getState) => {
     dispatch(fsa.setStatusText(statusText));
     dispatch(
       fsa.setOntology({
+        diagnostic:
+          status === 'error'
+            ? correction('Сохранить черновик', logs)
+            : undefined,
         error,
         logs,
         status
@@ -213,6 +232,7 @@ export const publishOntology = (): AppThunk => async (dispatch, getState) => {
     dispatch(
       fsa.setOntology({
         status: 'error',
+        diagnostic: correction('Опубликовать онтологию', err.message),
         error: 'Ошибка публикации',
         logs: err.message
       })
