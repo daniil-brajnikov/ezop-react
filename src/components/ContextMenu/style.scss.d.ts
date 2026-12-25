@@ -3,6 +3,7 @@ declare namespace StyleScssModule {
     actionRow: string;
     body: string;
     panel: string;
+    secondary: string;
     trigger: string;
   }
 }
