@@ -7,7 +7,7 @@ import chat from '../ChatWidget/style.scss';
 import styles from './style.scss';
 import { makeContext } from './context';
 
-const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor> }> = ({
+const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor | null> }> = ({
   editor
 }) => {
   const dialog = useRef<HTMLDialogElement>(null);
