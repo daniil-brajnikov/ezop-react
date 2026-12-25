@@ -2,13 +2,18 @@ import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
 import { changeFontSize } from '../helpers/misc';
 import { Query, RootState, AppThunk } from '../types';
-import { requestBuildOntology, requestSaveOntology } from '../helpers/request';
+import {
+  requestBuildOntology,
+  requestSaveOntology,
+  requestPublishOntology
+} from '../helpers/request';
 import { ExecutionStatus } from '../../types';
 import { operationFsa, afterResultPaint } from './operation';
 
 const fsa = {
   increaseFont: createAction('ONTOLOGY/INCREASE_FONT')<undefined>(),
   decreaseFont: createAction('ONTOLOGY/DECREASE_FONT')<undefined>(),
+  setBuilt: createAction('ONTOLOGY/SET_BUILT')<string>(),
   setValue: createAction('ONTOLOGY/SET_VALUE')<string>(),
   setName: createAction('ONTOLOGY/SET_NAME')<string>(),
   setStatus: createAction('ONTOLOGY/SET_STATUS')<ExecutionStatus>(),
@@ -18,12 +23,14 @@ const fsa = {
 export const ontologyFsa = fsa;
 
 interface State extends Query {
+  builtId: string;
   fontSize: number;
   statusText: string;
   name: string;
 }
 
 const initialState: State = {
+  builtId: '',
   fontSize: 16,
   value: window.serverData.ontology.text,
   error: '',
@@ -42,12 +49,15 @@ export const ontologyReducer = withState(initialState)
     ...state,
     fontSize: changeFontSize(state.fontSize, -2)
   }))
+  .add(fsa.setBuilt, (state, { payload }) => ({ ...state, builtId: payload }))
   .add(fsa.setValue, (state, { payload }) => ({
     ...state,
+    builtId: state.value === payload ? state.builtId : '',
     value: payload
   }))
   .add(fsa.setName, (state, { payload }) => ({
     ...state,
+    builtId: state.name === payload ? state.builtId : '',
     name: payload
   }))
   .add(fsa.setStatus, (state, { payload }) => ({
@@ -68,6 +78,7 @@ export const ontologyReducer = withState(initialState)
 export const buildOntology = (): AppThunk => async (dispatch, getState) => {
   if (getState().operation) return;
   dispatch(operationFsa.set('build'));
+  dispatch(fsa.setBuilt(''));
   try {
     const {
       ontology: { value, name }
@@ -98,6 +109,9 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
     } else {
       try {
         logs = await requestBuildOntology(value, name);
+        const current = getState().ontology;
+        if (saved && current.name === name && current.value === value)
+          dispatch(fsa.setBuilt(window.serverData.curcnpt_id));
         window.refreshTemplates?.();
         status = 'success';
         statusText = saved
@@ -132,6 +146,8 @@ export const saveOntology = (): AppThunk => async (dispatch, getState) => {
   const {
     ontology: { value, name }
   }: RootState = getState();
+  if (getState().operation || !window.serverData.ontology.isDraft) return;
+  dispatch(operationFsa.set('save'));
   dispatch(ontologyFsa.setStatus('idle'));
   dispatch(ontologyFsa.setStatusText('Черновик'));
 
@@ -150,6 +166,7 @@ export const saveOntology = (): AppThunk => async (dispatch, getState) => {
     status = 'error';
     statusText = 'Ошибка сохранения';
   }
+  dispatch(operationFsa.set(null));
   dispatch(ontologyFsa.setStatus(status));
   dispatch(fsa.setStatusText(statusText));
   dispatch(
@@ -159,4 +176,45 @@ export const saveOntology = (): AppThunk => async (dispatch, getState) => {
       status
     })
   );
+};
+
+export const publishOntology = (): AppThunk => async (dispatch, getState) => {
+  const {
+    ontology: { builtId, name, value },
+    operation
+  } = getState();
+  if (
+    operation ||
+    !window.serverData.ontology.isDraft ||
+    !builtId ||
+    builtId !== window.serverData.curcnpt_id
+  )
+    return;
+  if (
+    !window.confirm(
+      'Опубликовать «' +
+        name +
+        '»? Карточка онтологии заменит черновик. Редактирование завершится.'
+    )
+  )
+    return;
+  dispatch(operationFsa.set('publish'));
+  try {
+    const nid = await requestPublishOntology(value, name);
+    window.serverData.ontology.isDraft = false;
+    dispatch(fsa.setBuilt(''));
+    dispatch(fsa.setStatusText('Онтология опубликована'));
+    window.location.replace('/ezop/?q=node/' + nid);
+  } catch (err) {
+    dispatch(
+      fsa.setOntology({
+        status: 'error',
+        error: 'Ошибка публикации',
+        logs: err.message
+      })
+    );
+    dispatch(fsa.setStatusText('Ошибка публикации'));
+  } finally {
+    dispatch(operationFsa.set(null));
+  }
 };

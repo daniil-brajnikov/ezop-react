@@ -5,6 +5,7 @@ import { AppDispatch } from '../redux/types';
 import { dictionaryFsa } from '../redux/modules/dictionary';
 import {
   ontologyFsa,
+  publishOntology,
   buildOntology,
   saveOntology
 } from '../redux/modules/ontology';
@@ -17,6 +18,7 @@ const mapState = (state: RootState) => {
 
   return {
     status,
+    canPublish: isDraft && !state.operation && !!state.ontology.builtId,
     isBuilding: state.operation === 'build',
     isOntologyReadOnly: !isDraft
   };
@@ -33,7 +35,7 @@ const mapDispatch = (dispatch: AppDispatch) => ({
     dispatch(saveOntology());
   },
   onPublishClick: () => {
-    console.log('Publish');
+    dispatch(publishOntology());
   },
   onZoomInClick: () => {
     dispatch(ontologyFsa.increaseFont());

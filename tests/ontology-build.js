@@ -85,6 +85,38 @@ async function testBuildThunk() {
   });
   Object.assign(ontology, exports);
 
+  window.serverData.curcnpt_id = '123';
+  window.confirm = () => false;
+  const state = {
+    operation: null,
+    ontology: { value: 'текст.', name: 'Тест', builtId: '' }
+  };
+  const publish = () =>
+    ontology.publishOntology()(
+      a => {
+        if (a.type === 'OPERATION/SET') state.operation = a.payload;
+      },
+      () => state
+    );
+  let count = 0;
+  request.requestPublishOntology = () => {
+    count++;
+    return Promise.resolve(456);
+  };
+  await publish();
+  state.ontology.builtId = '123';
+  await publish();
+  assert.strictEqual(count, 0);
+  window.confirm = () => true;
+  window.location = {
+    replace: url => assert.strictEqual(url, '/ezop/?q=node/456')
+  };
+  await Promise.all([publish(), publish()]);
+  assert.strictEqual(count, 1);
+  assert.strictEqual(window.serverData.ontology.isDraft, false);
+  await publish();
+  assert.strictEqual(count, 1);
+
   async function build({ isDraft = true, text = 'текст.', name = 'Черновик' }) {
     events.length = 0;
     window.serverData.ontology.isDraft = isDraft;
@@ -195,14 +227,36 @@ async function testRequestFlow() {
     {
       ok: true,
       status: 200,
-      arrayBuffer: () => responseBody('~~DIVIDER~~logs')
+      arrayBuffer: () => responseBody('~~DIVIDER~~logs [1]\ncurcnpt_id: 123')
     }
   ];
   let value = await exports.requestBuildOntology('текст.', 'Черновик');
-  assert.strictEqual(value, 'logs');
+  assert.strictEqual(value, 'logs [1]\ncurcnpt_id: 123');
   assert.strictEqual(requests.length, 1);
   assert.strictEqual(requests[0].url, '/ezop/exe/editor.exe');
   assert.strictEqual(requests[0].body.get('menu_item'), 'CC_build_all');
+
+  responses = [
+    {
+      ok: true,
+      arrayBuffer: () => responseBody('~~DIVIDER~~[1]\ncurcnpt_id: 999')
+    }
+  ];
+  await assert.rejects(() =>
+    exports.requestBuildOntology('текст.', 'Черновик')
+  );
+  responses = [
+    { ok: true, json: () => ({ nid: 42 }) },
+    { ok: true, json: () => ({}) }
+  ];
+  assert.strictEqual(
+    await exports.requestPublishOntology('текст.', 'Черновик'),
+    42
+  );
+  assert.strictEqual(requests[requests.length - 1].url, '../publish.php');
+  await assert.rejects(() =>
+    exports.requestPublishOntology('текст.', 'Черновик')
+  );
 
   // Существующий черновик сохраняется одним SaveDraft.
   requests.length = 0;
@@ -210,11 +264,11 @@ async function testRequestFlow() {
     {
       ok: true,
       status: 200,
-      text: () => 'Draft saved...<h1>Mthd:savedraft, GrID:5</h1>'
+      text: () => '123Draft saved...<h1>Mthd:savedraft, GrID:5</h1>'
     }
   ];
   value = await exports.requestSaveOntology('текст.', 'Черновик', 'CC');
-  assert.strictEqual(value, 'Draft saved...Mthd:savedraft, GrID:5');
+  assert.strictEqual(value, '123Draft saved...Mthd:savedraft, GrID:5');
   assert.strictEqual(requests.length, 1);
   assert.strictEqual(requests[0].url, '../proc_data.php?group=5');
   assert.strictEqual(requests[0].body.get('menu_item'), 'SaveDraft');
@@ -231,7 +285,7 @@ async function testRequestFlow() {
     {
       ok: true,
       status: 200,
-      text: () => 'Draft saved...<h1>Mthd:savedraft, GrID:5</h1>'
+      text: () => '123Draft saved...<h1>Mthd:savedraft, GrID:5</h1>'
     }
   ];
   await exports.requestSaveOntology('текст.', 'Черновик', 'CC');

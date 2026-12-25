@@ -192,8 +192,7 @@ async function requestBuildOntologyInternal(
     signal
   });
 
-  if (!isBuild && !res.ok)
-    throw new Error('Ядро не ответило. HTTP ' + res.status);
+  if (!res.ok) throw new Error('Ядро не ответило. HTTP ' + res.status);
   const parsed = await parseResponseWithDivider(res);
   if (
     !isBuild &&
@@ -212,7 +211,30 @@ async function requestBuildOntologyInternal(
     err.message = parsed[1].replace(/\[\d+\]/g, '').trim();
     throw err;
   }
+  if (
+    isBuild &&
+    (parsed.length !== 2 ||
+      /PROGRAM ERROR/i.test(parsed[1]) ||
+      !parsed[1].endsWith('curcnpt_id: ' + window.serverData.curcnpt_id))
+  )
+    throw new Error('Ядро не подтвердило построение этой онтологии.');
   return parsed[1];
+}
+
+export async function requestPublishOntology(text: string, title: string) {
+  const body = new URLSearchParams();
+  body.set('curcnpt_id', window.serverData.curcnpt_id);
+  body.set('curcnpt_name', title);
+  body.set('curcnpt_text', text);
+  const response = await fetch('../publish.php', {
+    method: 'POST',
+    headers: { 'X-Ezop-Publish': '1' },
+    body
+  });
+  const result = await response.json();
+  if (!response.ok || !Number.isSafeInteger(result.nid) || result.nid <= 0)
+    throw new Error(result.error || 'Drupal не подтвердил публикацию.');
+  return result.nid;
 }
 
 export async function requestBuildOntology(text: string, title: string) {
@@ -252,7 +274,9 @@ async function requestSaveProlog(text: string, title: string, inset: string) {
     parsed[0] = parsed[0].trim();
     throw new Error(parsed.join(','));
   }
-  window.serverData['curcnpt_id'] = parsed[1].split('curcnpt_id: ')[1];
+  const id = parsed.length === 2 && /curcnpt_id:\s*(\d+)\s*$/.exec(parsed[1]);
+  if (!id) throw new Error('Ядро не выдало ID черновика.');
+  window.serverData['curcnpt_id'] = id[1];
   return parsed[1];
 }
 
@@ -270,7 +294,7 @@ async function requestSaveDrupal(text: string, title: string) {
   }
 
   const res = await fetch(
-    `../proc_data.php?group=${window.serverData.ontology.group_id}`,
+    `../proc_data.php?group=${window.serverData.ontology.group_id || ''}`,
     {
       method: 'POST',
       body: params
@@ -285,7 +309,7 @@ async function requestSaveDrupal(text: string, title: string) {
     .split('<html>')[0]
     .trim()
     .replace(/(<([^>]+)>)/gi, '');
-  if (!result) {
+  if (!/^\d+Draft saved/.test(result)) {
     throw new Error('Сервер не подтвердил сохранение черновика.');
   }
   return result;

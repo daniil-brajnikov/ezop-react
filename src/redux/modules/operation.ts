@@ -1,7 +1,7 @@
 import { createAction } from 'typesafe-actions';
 import { withState } from '../helpers/typesafe-reducer';
 
-export type Operation = 'build' | 'query' | null;
+export type Operation = 'build' | 'publish' | 'save' | 'query' | null;
 
 export const operationFsa = {
   set: createAction('OPERATION/SET')<Operation>()

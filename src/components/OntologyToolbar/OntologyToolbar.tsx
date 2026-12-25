@@ -11,6 +11,7 @@ import LoadingIcon from '../OperationGuard/LoadingIcon';
 
 interface Props extends Pick<ToolbarProps, 'status'> {
   isOntologyReadOnly: boolean;
+  canPublish: boolean;
   isBuilding: boolean;
   onDictionaryClick(): void;
   onSaveClick(): void;
@@ -23,6 +24,7 @@ interface Props extends Pick<ToolbarProps, 'status'> {
 const OntologyToolbar: FC<Props> = ({
   status,
   isOntologyReadOnly,
+  canPublish,
   isBuilding,
   onDictionaryClick,
   onSaveClick,
@@ -63,7 +65,7 @@ const OntologyToolbar: FC<Props> = ({
     </Button>,
     <Button
       title="Опубликовать онтологию"
-      isDisabled
+      isDisabled={!canPublish}
       onClick={onPublishClick}
       key="publish"
     >
