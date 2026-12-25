@@ -137,6 +137,29 @@ async function testBuildThunk() {
     };
   }
 
+  async function checkSave(status) {
+    events.length = 0;
+    const state = {
+      operation: null,
+      ontology: { value: 'текст.', name: 'Черновик' }
+    };
+    const dispatch = action => {
+      if (action.type === 'OPERATION/SET') state.operation = action.payload;
+      if (action.type === 'ONTOLOGY/SET_ONTOLOGY') {
+        assert.strictEqual(state.operation, 'save');
+        assert.strictEqual(action.payload.status, status);
+        events.push(status);
+      }
+    };
+    const save = ontology.saveOntology();
+    const pending = save(dispatch, () => state);
+    assert.strictEqual(state.operation, 'save');
+    await save(dispatch, () => state);
+    await pending;
+    assert.deepStrictEqual(events, ['save', status]);
+    assert.strictEqual(state.operation, null);
+  }
+
   const saved = [];
   saveImpl = (...args) => {
     saved.push(args);
@@ -150,6 +173,8 @@ async function testBuildThunk() {
   assert.strictEqual(result.result.status, 'success');
   assert.strictEqual(result.statusText, 'Черновик сохранён и построен');
 
+  await checkSave('success');
+
   saveImpl = () => {
     const error = new Error('Нет связи с Drupal');
     error.name = 'Ошибка сохранения';
@@ -158,6 +183,7 @@ async function testBuildThunk() {
   buildImpl = () => {
     throw new Error('Построение не должно вызываться');
   };
+  await checkSave('error');
   result = await build({});
   assert.deepStrictEqual(result.events, ['save']);
   assert.strictEqual(result.result.status, 'error');

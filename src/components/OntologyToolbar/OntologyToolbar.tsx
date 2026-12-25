@@ -13,6 +13,7 @@ interface Props extends Pick<ToolbarProps, 'status'> {
   isOntologyReadOnly: boolean;
   canPublish: boolean;
   isBuilding: boolean;
+  isSaving: boolean;
   onDictionaryClick(): void;
   onSaveClick(): void;
   onPublishClick(): void;
@@ -26,6 +27,7 @@ const OntologyToolbar: FC<Props> = ({
   isOntologyReadOnly,
   canPublish,
   isBuilding,
+  isSaving,
   onDictionaryClick,
   onSaveClick,
   onPublishClick,
@@ -61,7 +63,11 @@ const OntologyToolbar: FC<Props> = ({
       onClick={onSaveClick}
       key="save"
     >
-      <SaveIcon width={24} />
+      {isSaving ? (
+        <LoadingIcon color="#7790FF" compact />
+      ) : (
+        <SaveIcon width={24} />
+      )}
     </Button>,
     <Button
       title="Опубликовать онтологию"

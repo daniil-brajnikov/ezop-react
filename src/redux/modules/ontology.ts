@@ -148,34 +148,38 @@ export const saveOntology = (): AppThunk => async (dispatch, getState) => {
   }: RootState = getState();
   if (getState().operation || !window.serverData.ontology.isDraft) return;
   dispatch(operationFsa.set('save'));
-  dispatch(ontologyFsa.setStatus('idle'));
-  dispatch(ontologyFsa.setStatusText('Черновик'));
-
-  let error = '';
-  let logs = '';
-  let status: ExecutionStatus;
-  let statusText;
   try {
-    logs = await requestSaveOntology(value, name, 'SaveOntology');
-    status = 'success';
-    statusText = 'Черновик сохранен';
-  } catch (err) {
-    console.error(err);
-    error = err.name;
-    logs = err.message;
-    status = 'error';
-    statusText = 'Ошибка сохранения';
+    dispatch(ontologyFsa.setStatus('idle'));
+    dispatch(ontologyFsa.setStatusText('Черновик'));
+
+    let error = '';
+    let logs = '';
+    let status: ExecutionStatus;
+    let statusText;
+    try {
+      logs = await requestSaveOntology(value, name, 'SaveOntology');
+      status = 'success';
+      statusText = 'Черновик сохранен';
+    } catch (err) {
+      console.error(err);
+      error = err.name;
+      logs = err.message;
+      status = 'error';
+      statusText = 'Ошибка сохранения';
+    }
+    dispatch(ontologyFsa.setStatus(status));
+    dispatch(fsa.setStatusText(statusText));
+    dispatch(
+      fsa.setOntology({
+        error,
+        logs,
+        status
+      })
+    );
+  } finally {
+    await afterResultPaint();
+    dispatch(operationFsa.set(null));
   }
-  dispatch(operationFsa.set(null));
-  dispatch(ontologyFsa.setStatus(status));
-  dispatch(fsa.setStatusText(statusText));
-  dispatch(
-    fsa.setOntology({
-      error,
-      logs,
-      status
-    })
-  );
 };
 
 export const publishOntology = (): AppThunk => async (dispatch, getState) => {

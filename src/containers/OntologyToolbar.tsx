@@ -20,6 +20,7 @@ const mapState = (state: RootState) => {
     status,
     canPublish: isDraft && !state.operation && !!state.ontology.builtId,
     isBuilding: state.operation === 'build',
+    isSaving: state.operation === 'save',
     isOntologyReadOnly: !isDraft
   };
 };
