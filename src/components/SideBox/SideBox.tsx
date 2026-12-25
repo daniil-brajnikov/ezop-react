@@ -9,12 +9,19 @@ interface Props {
   value?: string;
   className?: string;
   onCollapseClick?(): void;
+  actionLabel?: string;
+  onAction?(): void;
 }
 
-const SideBox: FC<Props> = ({ name, value, className, onCollapseClick }) => {
+const SideBox: FC<Props> = ({ name, value, className, onCollapseClick, actionLabel, onAction }) => {
   return (
     <div className={classnames(styles.main, className)}>
       <Header name={name} onIconClick={onCollapseClick} />
+      {actionLabel && onAction && (
+        <button className={styles.action} type="button" onClick={onAction}>
+          {actionLabel}
+        </button>
+      )}
       <div className={styles.value}>{value}</div>
     </div>
   );

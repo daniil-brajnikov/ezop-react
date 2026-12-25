@@ -1,4 +1,6 @@
 import { connect } from 'react-redux';
+import React from 'react';
+import { Ace } from 'ace-builds';
 import { RootState } from '../redux/types';
 import OntologyToolbar from '../components/OntologyToolbar/OntologyToolbar';
 import { AppDispatch } from '../redux/types';
@@ -10,7 +12,9 @@ import {
   saveOntology
 } from '../redux/modules/ontology';
 
-const mapState = (state: RootState) => {
+interface OwnProps { editor: React.RefObject<Ace.Editor | null>; }
+
+const mapState = (state: RootState, ownProps: OwnProps) => {
   const {
     ontology: { status }
   } = state;
@@ -18,6 +22,7 @@ const mapState = (state: RootState) => {
 
   return {
     status,
+    editor: ownProps.editor,
     canPublish: isDraft && !state.operation && !!state.ontology.builtId,
     isBuilding: state.operation === 'build',
     isSaving: state.operation === 'save',

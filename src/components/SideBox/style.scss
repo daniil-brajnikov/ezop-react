@@ -13,3 +13,15 @@
   overflow: auto;
   max-height: calc(100% - 36px);
 }
+
+.action {
+  align-self: flex-start;
+  margin: 8px 12px 0;
+  padding: 6px 10px;
+  border: 1px solid #d7d9df;
+  border-radius: 6px;
+  background: $mainBackS;
+  color: $mainColor;
+  font: inherit;
+  cursor: pointer;
+}

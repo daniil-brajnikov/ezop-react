@@ -1,3 +1,4 @@
+import React, { FC, useState } from 'react';
 import { connect } from 'react-redux';
 import { RootState } from '../redux/types';
 import SideBox from '../components/SideBox/SideBox';
@@ -30,12 +31,48 @@ export const selectLogs = (state: RootState) => {
   return compactLogs(value || '');
 };
 
-const mapState = (state: RootState, ownProps: Props) => {
-  return {
-    name: 'Логи',
-    value: selectLogs(state) || 'Нет сообщений',
-    className: ownProps.className
+const Logs: FC<Props & { value: string; diagnostic: string }> = ({
+  className,
+  value,
+  diagnostic
+}) => {
+  const [notice, setNotice] = useState('');
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(diagnostic);
+      setNotice('Диагностика скопирована.');
+    } catch {
+      setNotice('Не удалось скопировать. Разрешите доступ к буферу обмена.');
+    }
   };
+  return (
+    <SideBox
+      name="Логи"
+      value={notice ? `${value}\n\n${notice}` : value}
+      className={className}
+      actionLabel="Скопировать для диагностики"
+      onAction={copy}
+    />
+  );
 };
 
-export default connect(mapState)(SideBox);
+const mapState = (state: RootState, ownProps: Props) => {
+  const logs = selectLogs(state) || 'Нет сообщений';
+  const { ontology, query } = state;
+  const diagnostic = [
+    'Диагностика редактора ЭЗОП',
+    `Онтология: ${ontology.name}`,
+    '',
+    'Текст онтологии:',
+    ontology.value,
+    '',
+    'Текст запроса:',
+    query.value,
+    '',
+    'Логи:',
+    logs
+  ].join('\n');
+  return { value: logs, diagnostic, className: ownProps.className };
+};
+
+export default connect(mapState)(Logs);

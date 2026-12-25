@@ -1,16 +1,6 @@
 .trigger {
-  position: fixed;
-  bottom: 24px;
-  right: 92px;
-  z-index: 1000;
   color: $auxColor;
-  font-family: inherit;
-  font-size: 18px;
   font-weight: bold;
-}
-
-@media (max-width: 520px) {
-  .trigger { bottom: 12px; right: 80px; }
 }
 
 .panel {
@@ -37,6 +27,8 @@
   line-height: 1.4;
 
   > div { padding: 0; background: transparent; }
+  p { margin: 0; }
+  .secondary { justify-self: start; }
   pre { margin: 0; }
   pre, textarea {
     max-height: 25vh;

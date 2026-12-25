@@ -8,12 +8,15 @@ import ZoomOutIcon from '../../icons/ZoomOut.svg';
 import Toolbar, { ToolbarProps } from '../Toolbar/Toolbar';
 import Button from '../Button/Button';
 import LoadingIcon from '../OperationGuard/LoadingIcon';
+import ContextMenu from '../ContextMenu/ContextMenu';
+import { Ace } from 'ace-builds';
 
 interface Props extends Pick<ToolbarProps, 'status'> {
   isOntologyReadOnly: boolean;
   canPublish: boolean;
   isBuilding: boolean;
   isSaving: boolean;
+  editor: React.RefObject<Ace.Editor | null>;
   onDictionaryClick(): void;
   onSaveClick(): void;
   onPublishClick(): void;
@@ -28,6 +31,7 @@ const OntologyToolbar: FC<Props> = ({
   canPublish,
   isBuilding,
   isSaving,
+  editor,
   onDictionaryClick,
   onSaveClick,
   onPublishClick,
@@ -36,6 +40,7 @@ const OntologyToolbar: FC<Props> = ({
   onBuildClick
 }) => {
   const buttons = [
+    <ContextMenu editor={editor} key="context-menu" />,
     <Button
       title="Увеличить шрифт в окне онтологии"
       onClick={onZoomInClick}
