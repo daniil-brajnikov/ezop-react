@@ -1,71 +1,77 @@
-.trigger {
-  color: $mainColor;
-  font-size: 16px;
-  font-weight: bold;
+.root {
+  flex-direction: column;
+  align-items: center;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    color: $mainAccent;
+    cursor: pointer;
+    font-family: inherit;
+
+    &:hover:not(:disabled), &:focus-visible {
+      background: $mainBackS;
+    }
+    &:disabled { cursor: default; opacity: .6; }
+  }
+
+  .trigger {
+    width: 24px;
+    height: 24px;
+    border: 2px solid $mainAccent;
+    border-radius: 5px;
+    font-size: 13px;
+    font-weight: bold;
+
+    &[aria-expanded='true'] {
+      color: $mainBack;
+      background: $mainAccent;
+      border-radius: 5px 5px 0 0;
+    }
+  }
 }
 
 .panel {
-  width: 420px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
-  margin: auto;
-  padding: 0;
-  border: none;
-  border-radius: 12px;
-  background: $mainBack;
-  color: $mainColor;
-  box-shadow: 0 8px 30px rgba(41, 44, 50, .2);
+  display: flex;
+  flex-direction: column;
+  max-height: 0;
+  overflow: hidden;
+  background: $mainBackS;
+  border-radius: 0 0 5px 5px;
+  transition: max-height 180ms ease;
 
-  &::backdrop { background: rgba(41, 44, 50, .25); }
+  button {
+    width: 28px;
+    flex: 0 0 28px;
+    &:hover:not(:disabled), &:focus-visible {
+      background: $mainBack;
+      outline: 1px solid $mainAccent;
+      outline-offset: -1px;
+    }
+  }
+
+  &[aria-hidden='false'] { max-height: 56px; }
+  &[aria-hidden='true'] { pointer-events: none; }
 }
 
-.body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  padding: 16px;
-  font-size: 14px;
-  line-height: 1.4;
-
-  > div { padding: 0; background: transparent; }
-  p { margin: 0; }
-  .secondary { justify-self: start; }
-  pre { margin: 0; }
-  pre, textarea {
-    max-height: 25vh;
-    overflow: auto;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-  textarea {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 80px;
-    padding: 8px;
-    border: 1px solid #d7d9df;
-    border-radius: 6px;
-    background: $mainBack;
-    color: $mainColor;
-    font: inherit;
-    resize: vertical;
-    &:focus-visible { outline: 2px solid $mainAccent; outline-offset: 1px; }
-  }
-
-  > button, .actionRow > button {
-    padding: 10px 12px;
-    background: $mainBackS;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-    &:hover:not(:disabled), &:focus-visible { border-color: $mainAccent; }
-    &:disabled { opacity: .6; cursor: default; }
-  }
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
-.actionRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+.manual {
+  width: 50px;
+  height: 44px;
+  resize: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { transition: none; }
 }
