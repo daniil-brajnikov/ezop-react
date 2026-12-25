@@ -37,16 +37,6 @@
     display: flex;
     justify-content: center;
     margin-top: 16px;
-    transition: margin-top 180ms ease;
-  }
-
-  &:has([aria-expanded='true']),
-  &:has(textarea) {
-    > * { margin-top: 6px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    > * { transition: none; }
   }
 }
 

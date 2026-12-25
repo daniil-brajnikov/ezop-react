@@ -1,60 +1,66 @@
 .root {
-  flex-direction: column;
-  align-items: center;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
 
   button {
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
-    background: transparent;
     border: 0;
-    color: $mainAccent;
+    border-radius: 50%;
     cursor: pointer;
     font-family: inherit;
+    box-shadow: 0 4px 16px rgba(41, 44, 50, .25);
 
-    &:hover:not(:disabled), &:focus-visible {
-      background: $mainBackS;
-    }
+    &:hover:not(:disabled) { filter: brightness(.96); }
+    &:focus-visible { outline: 3px solid rgba(119, 144, 255, .45); outline-offset: 3px; }
     &:disabled { cursor: default; opacity: .6; }
-  }
-
-  .trigger {
-    width: 24px;
-    height: 24px;
-    border: 2px solid $mainAccent;
-    border-radius: 5px;
-    font-size: 13px;
-    font-weight: bold;
-
-    &[aria-expanded='true'] {
-      color: $mainBack;
-      background: $mainAccent;
-      border-radius: 5px 5px 0 0;
-    }
   }
 }
 
+.trigger {
+  width: 56px;
+  height: 56px;
+  background: $mainAccent;
+  color: $mainBack;
+  font-size: 18px;
+  font-weight: bold;
+}
+
 .panel {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: 56px;
   display: flex;
   flex-direction: column;
-  max-height: 0;
-  overflow: hidden;
-  background: $mainBackS;
-  border-radius: 0 0 5px 5px;
-  transition: max-height 180ms ease;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 10px;
+  transform-origin: bottom center;
+  transform: translateY(24px) scale(.6);
+  visibility: hidden;
+  opacity: 0;
+  transition: transform 180ms ease, opacity 180ms ease, visibility 180ms;
 
   button {
-    width: 28px;
-    flex: 0 0 28px;
-    &:hover:not(:disabled), &:focus-visible {
-      background: $mainBack;
-      outline: 1px solid $mainAccent;
-      outline-offset: -1px;
-    }
+    width: 44px;
+    height: 44px;
+    background: $mainBack;
+    color: $mainAccent;
   }
 
-  &[aria-hidden='false'] { max-height: 56px; }
+  &[aria-hidden='false'] {
+    visibility: visible;
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
   &[aria-hidden='true'] { pointer-events: none; }
 }
 
@@ -67,11 +73,23 @@
 }
 
 .manual {
-  width: 50px;
-  height: 44px;
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(320px, 85vw);
+  height: 120px;
+  padding: 8px;
+  background: $mainBack;
+  color: $mainColor;
+  border: 1px solid $mainAccent;
+  border-radius: 6px;
   resize: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .panel { transition: none; }
+}
+
+@media (max-width: 520px) {
+  .root { right: 12px; bottom: 12px; }
 }

@@ -8,6 +8,7 @@ import Logs from '../../containers/Logs';
 import QueryToolbar from '../../containers/QueryToolbar';
 import OntologyToolbar from '../../containers/OntologyToolbar';
 import Dictionary from '../../containers/Dictionary';
+import ContextMenu from '../ContextMenu/ContextMenu';
 import OperationGuard from '../OperationGuard/OperationGuard';
 
 const App: FC = () => {
@@ -38,12 +39,13 @@ const App: FC = () => {
     <div className={styles.main}>
       <OperationGuard />
       <PageHeader />
+      <ContextMenu editor={editor} />
       <div className={styles.layout} ref={layoutRef}>
         <Dictionary className={styles.dictionary} editor={editor} />
         <div className={styles.blockLayout}>
           <div className={styles.block}>
             <div className={styles.block}>
-              <OntologyToolbar editor={editor} />
+              <OntologyToolbar />
               <OntologyBox editorRef={editor} />
             </div>
           </div>
