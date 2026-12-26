@@ -4,6 +4,7 @@ declare namespace StyleScssModule {
     contents: string;
     guide: string;
     help: string;
+    helpStatus: string;
     logs: string;
     logsPanel: string;
     manual: string;

@@ -10,7 +10,13 @@ type Props = React.ComponentProps<typeof SideBox> & {
   className?: string;
 };
 
-const FloatingPanel: FC<Props> = ({ id, icon, className, ...box }) => {
+const FloatingPanel: FC<Props> = ({
+  id,
+  icon,
+  className,
+  children,
+  ...box
+}) => {
   const { root, trigger, open, setOpen, close } = usePopup();
   return (
     <div ref={root} className={classnames(styles.logs, className)}>
@@ -36,7 +42,11 @@ const FloatingPanel: FC<Props> = ({ id, icon, className, ...box }) => {
           if (node) node.toggleAttribute('inert', !open);
         }}
       >
-        <SideBox {...box} onCollapseClick={close} />
+        <SideBox
+          {...box}
+          value={children ? open && children : box.value}
+          onCollapseClick={close}
+        />
       </div>
     </div>
   );

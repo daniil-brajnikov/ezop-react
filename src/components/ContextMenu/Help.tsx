@@ -1,71 +1,51 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import FloatingPanel from './FloatingPanel';
+import { HelpFormatError, HelpSection, parseHelp } from './parseHelp';
 import styles from './style.scss';
 
-const sections = [
-  {
-    title: 'Окна редактора',
-    text: [
-      'После «Задать вопрос» сразу открыт «Запрос». Текст опубликованной онтологии свёрнут и доступен только для чтения. В черновике первым открывается текст.',
-      'Круглая стрелка в заголовке сворачивает и разворачивает окно. Можно открыть оба окна одновременно. При сворачивании ввод и ответ сохраняются.',
-      'Наведите указатель на кнопку, чтобы узнать её назначение. Кнопки с лупой на боковой панели меняют размер шрифта только в своём окне.'
-    ]
-  },
-  {
-    title: 'Как задать вопрос',
-    text: [
-      'В поле «Запрос» наберите двоеточие (:) и часть слова. Выберите подходящее выражение из подсказок. Дополните вопрос и поставьте в конце знак «?».',
-      'Нажмите «Выполнить запрос». Вопрос и ответ появятся в том же окне. Если запрос завершился с ошибкой, откройте «Логи» справа внизу.'
-    ]
-  },
-  {
-    title: 'Как изменить запрос',
-    text: [
-      'Пока виден ответ, поле доступно только для чтения. Нажмите карандаш «Изменить запрос». Ответ исчезнет, а исходный вопрос останется. Теперь его можно исправить и выполнить снова.',
-      'Для нового вопроса нажмите «Очистить окно запроса». Если хотите сохранить предыдущий ответ, скопируйте его заранее.'
-    ]
-  },
-  {
-    title: 'Словарь и шаблоны',
-    text: [
-      'Откройте словарь кнопкой в окне онтологии. Если оно свёрнуто, ищите кнопку в заголовке. Выберите шаблон, чтобы прочитать пояснение. Повторный щелчок снимает выделение.',
-      'Лупа в словаре ищет по названиям и пояснениям. Нажмите её ещё раз, чтобы сбросить поиск. Если шаблон не виден, проверьте отметки в меню «Источники».',
-      '«Вставить в запрос» добавляет шаблон в конец с новой строки. «Вставить в текст» помещает его у курсора в черновике. Подставьте в шаблон нужные значения.'
-    ]
-  },
-  {
-    title: 'Черновик и построение',
-    text: [
-      '«Сохранить черновик» записывает название и текст на сервер. Если при выходе браузер предупреждает о потере правок, отмените выход и сохраните черновик.',
-      '«Построить онтологию» сначала сохраняет черновик, затем проверяет его и обновляет словарь при успехе. Если построение завершилось ошибкой после сохранения, правки уже записаны. Откройте «Логи», исправьте текст и повторите построение.'
-    ]
-  },
-  {
-    title: 'Публикация',
-    text: [
-      'Автор может опубликовать черновик после успешного построения в этой вкладке. Если вы меняли название или текст либо заново открыли черновик, постройте онтологию ещё раз.',
-      'Нажмите «Опубликовать онтологию». Если хотите ещё что-то изменить, выберите отмену. После подтверждения опубликованная версия заменит черновик, а в этой вкладке откроется её карточка.'
-    ]
-  },
-  {
-    title: 'Логи и ошибки',
-    text: [
-      '«Логи» показывают сообщения последней операции. Откройте их до следующего запуска, чтобы скопировать нужный результат.',
-      'При ошибке кнопка «Для ИИ» копирует сообщение и просьбу помочь с исправлением. Если указаны строка и столбец, там система остановила разбор. Проверьте и предыдущую строку.'
-    ]
-  },
-  {
-    title: 'Контекст для ИИ',
-    text: [
-      'Нажмите «ИИ» справа внизу. Верхняя кнопка копирует материалы для внешнего чата, нижняя скачивает файл Markdown. Если появится выделенный текст, нажмите Ctrl+C.',
-      'В комплект входят правила языка, словарь, название и текст онтологии с комментариями и несохранёнными правками. Вставьте текст или приложите файл в выбранном чате, затем задайте вопрос.'
-    ]
-  }
-];
-
 const Guide = () => {
+  const [sections, setSections] = useState<HelpSection[]>([]);
+  const [error, setError] = useState('');
   const article = useRef<HTMLElement>(null);
   const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function load() {
+      try {
+        const response = await fetch('help.md', { cache: 'no-store', signal });
+        if (!response.ok) throw new Error();
+        const text = await response.text();
+        if (!signal.aborted) setSections(parseHelp(text));
+      } catch (reason) {
+        if (!signal.aborted) {
+          setError(
+            reason instanceof HelpFormatError
+              ? reason.message
+              : 'Не удалось загрузить справку. Закройте окно и откройте его снова.'
+          );
+        }
+      }
+    }
+
+    load();
+    return () => controller.abort();
+  }, []);
+
+  if (error)
+    return (
+      <p className={styles.helpStatus} role="alert">
+        {error}
+      </p>
+    );
+  if (!sections.length)
+    return (
+      <p className={styles.helpStatus} role="status">
+        Загружаем справку…
+      </p>
+    );
 
   const jump = (index: number) => {
     const page = article.current;
@@ -82,7 +62,7 @@ const Guide = () => {
         <h3>Содержание</h3>
         {sections.map(({ title }, index) => (
           <button
-            key={title}
+            key={index}
             type="button"
             aria-current={current === index ? 'location' : undefined}
             onClick={() => jump(index)}
@@ -98,7 +78,7 @@ const Guide = () => {
         onChange={event => jump(Number(event.target.value))}
       >
         {sections.map(({ title }, index) => (
-          <option key={title} value={index}>
+          <option key={index} value={index}>
             {title}
           </option>
         ))}
@@ -114,12 +94,10 @@ const Guide = () => {
           setCurrent(next === -1 ? sections.length - 1 : Math.max(0, next - 1));
         }}
       >
-        {sections.map(({ title, text }) => (
-          <section key={title} tabIndex={-1} aria-label={title}>
+        {sections.map(({ title, blocks }, index) => (
+          <section key={index} tabIndex={-1} aria-label={title}>
             <h2>{title}</h2>
-            {text.map(paragraph => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
+            {blocks}
           </section>
         ))}
       </article>
@@ -133,8 +111,9 @@ const Help = () => (
     name="Справка"
     className={styles.help}
     icon="?"
-    value={<Guide />}
-  />
+  >
+    <Guide />
+  </FloatingPanel>
 );
 
 export default Help;

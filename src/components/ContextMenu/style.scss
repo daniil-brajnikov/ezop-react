@@ -180,6 +180,7 @@
   min-height:0;
   line-height:1.55;
   font-size:16px;
+  overflow-wrap:anywhere;
 }
 
 .contents, .article {
@@ -226,8 +227,13 @@
 
   section + section {border-top:1px solid $mainBackS;}
   h2 {font-size:21px; line-height:1.3;}
-  p {margin:10px 0 0;}
+  p, ul, ol {margin:10px 0 0;}
+  ul, ol {padding-left:1.6em;}
+  li + li {margin-top:6px;}
+  code {background:$mainBackS; padding:1px 4px; border-radius:3px;}
 }
+
+.helpStatus {padding:24px;}
 
 .sectionPicker {display:none;}
 
