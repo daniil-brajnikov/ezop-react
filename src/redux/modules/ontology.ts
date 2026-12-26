@@ -16,6 +16,10 @@ const fsa = {
   increaseFont: createAction('ONTOLOGY/INCREASE_FONT')<undefined>(),
   decreaseFont: createAction('ONTOLOGY/DECREASE_FONT')<undefined>(),
   setBuilt: createAction('ONTOLOGY/SET_BUILT')<string>(),
+  setSaved: createAction('ONTOLOGY/SET_SAVED')<{
+    value: string;
+    name: string;
+  }>(),
   setValue: createAction('ONTOLOGY/SET_VALUE')<string>(),
   setName: createAction('ONTOLOGY/SET_NAME')<string>(),
   setStatus: createAction('ONTOLOGY/SET_STATUS')<ExecutionStatus>(),
@@ -25,20 +29,26 @@ const fsa = {
 export const ontologyFsa = fsa;
 
 interface State extends Query {
+  saved: { value: string; name: string };
   builtId: string;
   fontSize: number;
   statusText: string;
   name: string;
 }
 
+const initialDraft = {
+  value: window.serverData.ontology.text,
+  name: window.serverData.ontology.title
+};
+
 const initialState: State = {
+  ...initialDraft,
+  saved: initialDraft,
   builtId: '',
   fontSize: 16,
-  value: window.serverData.ontology.text,
   error: '',
   logs: '',
   status: 'idle',
-  name: window.serverData.ontology.title,
   statusText: window.serverData.ontology.isDraft ? 'Черновик' : ''
 };
 
@@ -52,6 +62,7 @@ export const ontologyReducer = withState(initialState)
     fontSize: changeFontSize(state.fontSize, -2)
   }))
   .add(fsa.setBuilt, (state, { payload }) => ({ ...state, builtId: payload }))
+  .add(fsa.setSaved, (state, { payload }) => ({ ...state, saved: payload }))
   .add(fsa.setValue, (state, { payload }) => ({
     ...state,
     builtId: state.value === payload ? state.builtId : '',
@@ -101,6 +112,7 @@ export const buildOntology = (): AppThunk => async (dispatch, getState) => {
     try {
       if (window.serverData.ontology.isDraft && value != '' && name != '') {
         await requestSaveOntology(value, name, 'CC');
+        dispatch(fsa.setSaved({ value, name }));
         saved = true;
       }
     } catch (err) {
@@ -173,6 +185,7 @@ export const saveOntology = (): AppThunk => async (dispatch, getState) => {
     let statusText;
     try {
       logs = await requestSaveOntology(value, name, 'SaveOntology');
+      dispatch(fsa.setSaved({ value, name }));
       status = 'success';
       statusText = 'Черновик сохранен';
     } catch (err) {

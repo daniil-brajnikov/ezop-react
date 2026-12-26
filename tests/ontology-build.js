@@ -41,6 +41,7 @@ async function testBuildThunk() {
   const events = [];
   let saveImpl, buildImpl;
   const request = {
+    OntologyBuildError: class extends Error {},
     requestSaveOntology: (text, title, inset) => {
       events.push('save');
       return saveImpl(text, title, inset);
@@ -69,6 +70,8 @@ async function testBuildThunk() {
     window,
     console: { error: () => undefined },
     require: name => {
+      if (name === '../helpers/correction')
+        return { correction: (action, logs) => logs };
       if (name === '../helpers/request') return request;
       if (name === '../helpers/typesafe-reducer')
         return { withState: chainableReducer };
@@ -132,6 +135,7 @@ async function testBuildThunk() {
       ];
     return {
       events: events.slice(),
+      saved: last('ONTOLOGY/SET_SAVED'),
       statusText: last('ONTOLOGY/SET_STATUS_TEXT').payload,
       result: last('ONTOLOGY/SET_ONTOLOGY').payload
     };
@@ -144,6 +148,11 @@ async function testBuildThunk() {
       ontology: { value: 'текст.', name: 'Черновик' }
     };
     const dispatch = action => {
+      if (action.type === 'ONTOLOGY/SET_SAVED') {
+        assert.strictEqual(action.payload.value, 'текст.');
+        assert.strictEqual(action.payload.name, 'Черновик');
+        events.push('saved');
+      }
       if (action.type === 'OPERATION/SET') state.operation = action.payload;
       if (action.type === 'ONTOLOGY/SET_ONTOLOGY') {
         assert.strictEqual(state.operation, 'save');
@@ -153,10 +162,14 @@ async function testBuildThunk() {
     };
     const save = ontology.saveOntology();
     const pending = save(dispatch, () => state);
+    state.ontology.value = 'новая правка';
     assert.strictEqual(state.operation, 'save');
     await save(dispatch, () => state);
     await pending;
-    assert.deepStrictEqual(events, ['save', status]);
+    assert.deepStrictEqual(
+      events,
+      status === 'success' ? ['save', 'saved', status] : ['save', status]
+    );
     assert.strictEqual(state.operation, null);
   }
 
@@ -170,6 +183,8 @@ async function testBuildThunk() {
   let result = await build({});
   assert.deepStrictEqual(result.events, ['save', 'build']);
   assert.deepStrictEqual(saved[0], ['текст.', 'Черновик', 'CC']);
+  assert.strictEqual(result.saved.payload.value, 'текст.');
+  assert.strictEqual(result.saved.payload.name, 'Черновик');
   assert.strictEqual(result.result.status, 'success');
   assert.strictEqual(result.statusText, 'Черновик сохранён и построен');
 
@@ -186,6 +201,7 @@ async function testBuildThunk() {
   await checkSave('error');
   result = await build({});
   assert.deepStrictEqual(result.events, ['save']);
+  assert.strictEqual(result.saved, undefined);
   assert.strictEqual(result.result.status, 'error');
   assert.strictEqual(result.result.error, 'Ошибка сохранения');
   assert.strictEqual(result.result.logs, 'Нет связи с Drupal');
@@ -204,6 +220,7 @@ async function testBuildThunk() {
   assert.deepStrictEqual(result.events, ['save', 'build']);
   assert.strictEqual(result.result.status, 'error');
   assert.strictEqual(result.result.logs, 'Неизвестное слово');
+  assert.strictEqual(result.saved.payload.value, 'текст.');
   assert.strictEqual(result.statusText, 'Черновик сохранён, ошибка построения');
 
   saveImpl = () => {
