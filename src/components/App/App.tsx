@@ -6,6 +6,7 @@ import styles from './style.scss';
 import PageHeader from '../../containers/PageHeader';
 import OntologyBox from '../../containers/OntologyBox';
 import Logs from '../../containers/Logs';
+import Help from '../ContextMenu/Help';
 import QueryToolbar from '../../containers/QueryToolbar';
 import OntologyToolbar from '../../containers/OntologyToolbar';
 import Dictionary from '../../containers/Dictionary';
@@ -90,6 +91,7 @@ const App: FC = () => {
         </div>
       </div>
       <ContextMenu editor={editor} />
+      <Help />
       <Logs />
     </div>
   );

@@ -6,7 +6,7 @@ import Header from '../Header/Header';
 
 interface Props {
   name: string;
-  value?: string;
+  value?: React.ReactNode;
   className?: string;
   onCollapseClick?(): void;
   actionTitle?: string;
@@ -45,7 +45,7 @@ const SideBox: FC<Props> = ({
             type="button"
             className={styles.close}
             onClick={onCollapseClick}
-            aria-label="Закрыть логи"
+            aria-label={`Закрыть ${name.toLowerCase()}`}
           >
             ×
           </button>

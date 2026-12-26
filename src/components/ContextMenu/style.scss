@@ -96,12 +96,31 @@
 }
 
 .logs {
+  --offset:68px;
   transition:bottom var(--ezop-motion-layout) ease;
   position:fixed;
   color:$mainColor;
-  right:92px;
+  right:calc(24px + var(--offset));
   bottom:calc(24px + var(--actions-offset,0px));
   z-index:1000;
+}
+
+.help {
+  --offset:136px;
+
+  .trigger {font-size:26px;}
+}
+
+.article {
+  font-family:Arial, sans-serif;
+  font-size:16px;
+  line-height:1.45;
+  white-space:normal;
+
+  h2 {margin:0; font-size:19px;}
+  p, ol {margin:10px 0 0;}
+  ol {padding-left:24px;}
+  li + li {margin-top:8px;}
 }
 
 .logs .trigger {
@@ -119,7 +138,7 @@
 
 .logsPanel {
   position:absolute;
-  right:-68px;
+  right:calc(0px - var(--offset));
   bottom:70px;
   width:540px;
   max-width:calc(100vw - 48px);
@@ -130,7 +149,7 @@
   border-radius:12px;
   overflow:hidden;
   box-shadow:0 8px 30px rgba(41,44,50,.2);
-  transform-origin:calc(100% - 96px) calc(100% + 42px);
+  transform-origin:calc(100% - var(--offset) - 28px) calc(100% + 42px);
   transition:transform var(--ezop-motion-layout) ease,visibility 0s;
 
   &[aria-hidden='true'] {
@@ -142,7 +161,7 @@
 }
 
 @media(max-width:520px){
-  .logs {right:80px;bottom:calc(12px + var(--actions-offset,0px));}
+  .logs {right:calc(12px + var(--offset));bottom:calc(12px + var(--actions-offset,0px));}
   .logsPanel {max-width:calc(100vw - 24px);}
 }
 
