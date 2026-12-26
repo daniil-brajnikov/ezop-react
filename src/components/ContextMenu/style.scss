@@ -1,5 +1,5 @@
 .root {
-  transition:bottom 750ms ease;
+  transition:bottom var(--ezop-motion-layout) ease;
   position: fixed;
   right: 24px;
   bottom:calc(24px + var(--actions-offset,0px));
@@ -48,7 +48,7 @@
   transform: translateY(24px) scale(.6);
   visibility: hidden;
   opacity: 0;
-  transition: transform 180ms ease, opacity 180ms ease, visibility 180ms;
+  transition: transform var(--ezop-motion-expand) ease, opacity var(--ezop-motion-expand) ease, visibility var(--ezop-motion-expand);
 
   button {
     width: 44px;
@@ -96,7 +96,7 @@
 }
 
 .logs {
-  transition:bottom 750ms ease;
+  transition:bottom var(--ezop-motion-layout) ease;
   position:fixed;
   color:$mainColor;
   right:92px;
@@ -131,13 +131,13 @@
   overflow:hidden;
   box-shadow:0 8px 30px rgba(41,44,50,.2);
   transform-origin:calc(100% - 96px) calc(100% + 42px);
-  transition:transform 750ms ease,visibility 0s;
+  transition:transform var(--ezop-motion-layout) ease,visibility 0s;
 
   &[aria-hidden='true'] {
     visibility:hidden;
     pointer-events:none;
     transform:scale(.05);
-    transition:transform 750ms ease,visibility 0s 750ms;
+    transition:transform var(--ezop-motion-layout) ease,visibility 0s var(--ezop-motion-layout);
   }
 }
 

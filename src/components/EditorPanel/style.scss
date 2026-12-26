@@ -15,7 +15,7 @@
   padding: 0 5px 0 100px;
   color: $auxColor;
   font-weight: bold;
-  transition: background-color .3s;
+  transition: background-color var(--ezop-motion-feedback);
 
   &.idle { background-color: $mainAccent; }
   &.success { background-color: $successColor; }
@@ -56,7 +56,7 @@
   background: transparent;
   cursor: pointer;
   &:hover, &:focus-visible { background: rgba($auxColor,.2); }
-  svg { transform: rotate(90deg); transition: transform 750ms ease; }
+  svg { transform: rotate(90deg); transition: transform var(--ezop-motion-layout) ease; }
   &[aria-expanded='false'] svg { transform: rotate(270deg); }
 }
 
@@ -71,7 +71,7 @@
 
   &[aria-hidden='true'] {
     visibility: hidden;
-    transition: visibility 0s linear 750ms;
+    transition: visibility 0s linear var(--ezop-motion-layout);
     pointer-events: none;
   }
 }

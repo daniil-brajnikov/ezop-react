@@ -14,7 +14,7 @@
   height:calc(100dvh - var(--layout-offset,64px));
   min-height:calc(2 * var(--header) + var(--text-min) + var(--query-min));
   overflow-x:clip;
-  transition:min-height 750ms ease;
+  transition:min-height var(--ezop-motion-layout) ease;
 }
 
 .textClosed {
@@ -40,7 +40,7 @@
     minmax(calc(var(--header) + var(--text-min)),var(--text-size,1fr))
     minmax(calc(var(--header) + var(--query-min)),var(--query-size,1fr))
     minmax(0,var(--extra,0fr));
-  transition:grid-template-rows 750ms ease;
+  transition:grid-template-rows var(--ezop-motion-layout) ease;
 }
 
 .dictionary {
@@ -52,7 +52,7 @@
   top:0;
   max-height:calc(100vh - var(--dictionary-offset,64px));
   max-height:calc(100dvh - var(--dictionary-offset,64px));
-  transition:margin-left 750ms ease;
+  transition:margin-left var(--ezop-motion-layout) ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -60,3 +60,9 @@
 }
 
 .actionsRaised { --actions-offset:36px; }
+
+:root {
+  --ezop-motion-layout: 750ms;
+  --ezop-motion-expand: 180ms;
+  --ezop-motion-feedback: 300ms;
+}
