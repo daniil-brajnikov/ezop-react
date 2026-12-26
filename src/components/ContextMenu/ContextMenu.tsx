@@ -1,17 +1,16 @@
-import React, { FC, useEffect, useRef, useState } from 'react';
+import React, { FC, useEffect, useState } from 'react';
 import { Ace } from 'ace-builds';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../redux/types';
 import DownloadIcon from '../../icons/Download.svg';
+import usePopup from '../usePopup';
 import styles from './style.scss';
 import { makeContext } from './context';
 
 const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor | null> }> = ({
   editor
 }) => {
-  const root = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const { root, trigger, open, setOpen, close } = usePopup();
   const { items, templatesStatus } = useSelector(
     (s: RootState) => s.dictionary
   );
@@ -20,28 +19,10 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor | null> }> = ({
   const [manual, setManual] = useState('');
 
   useEffect(() => {
-    if (!open) return;
-    const outside = (event: Event) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
-    };
-  }, [open]);
-
-  useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(''), 1800);
     return () => clearTimeout(timer);
   }, [notice]);
-
-  const close = () => {
-    setOpen(false);
-    trigger.current?.focus();
-  };
 
   const copy = async (value: string) => {
     setManual('');
@@ -72,13 +53,7 @@ const ContextMenu: FC<{ editor: React.RefObject<Ace.Editor | null> }> = ({
   const ready = templatesStatus === 'ready' && items.length > 0;
   const loading = templatesStatus === 'loading';
   return (
-    <div
-      ref={root}
-      className={styles.root}
-      onKeyDown={event => {
-        if (event.key === 'Escape' && open) close();
-      }}
-    >
+    <div ref={root} className={styles.root}>
       <button
         type="button"
         ref={trigger}

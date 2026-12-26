@@ -34,6 +34,14 @@ const Editor: FC<EditorProps> = ({
   });
 
   useEffect(() => {
+    const instance = editorRef?.current;
+    if (!instance || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => instance.resize());
+    observer.observe(instance.container);
+    return () => observer.disconnect();
+  }, [editorRef]);
+
+  useEffect(() => {
     setShouldShowError(false);
   }, [value]);
 
@@ -100,8 +108,8 @@ const Editor: FC<EditorProps> = ({
       highlightActiveLine={false}
       showPrintMargin={false}
       readOnly={isReadOnly}
-      width="auto"
-      height="auto"
+      width="100%"
+      height="100%"
       className={styles.editor}
       markers={[errorMarker]}
     />

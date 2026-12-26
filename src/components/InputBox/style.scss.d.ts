@@ -1,14 +1,7 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
     editIcon: string;
-    error: string;
-    header: string;
-    idle: string;
-    main: string;
-    name: string;
     nameEdit: string;
-    rightBlock: string;
-    success: string;
   }
 }
 

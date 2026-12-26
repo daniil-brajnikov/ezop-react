@@ -1,5 +1,7 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
+    logs: string;
+    logsPanel: string;
     manual: string;
     panel: string;
     root: string;

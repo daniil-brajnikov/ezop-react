@@ -1,12 +1,12 @@
 import React, { FC, ChangeEvent } from 'react';
-import classnames from 'classnames';
+import EditorPanel, { PanelProps } from '../EditorPanel/EditorPanel';
 import EditIcon from '../../icons/Pencil.svg';
 
 import styles from './style.scss';
 import Editor, { EditorProps } from '../Editor/Editor';
 import { ExecutionStatus } from '../../types';
 
-interface Props extends EditorProps {
+interface Props extends EditorProps, PanelProps {
   name: string;
   status: ExecutionStatus;
   canEditName: boolean;
@@ -15,6 +15,9 @@ interface Props extends EditorProps {
 }
 
 const InputBox: FC<Props> = ({
+  open,
+  onToggle,
+  toolbar,
   name,
   status,
   statusText,
@@ -31,9 +34,16 @@ const InputBox: FC<Props> = ({
     onNameEdit(e.target.value);
   };
   return (
-    <div className={styles.main}>
-      <div className={classnames(styles.header, styles[status])}>
-        {canEditName ? (
+    <EditorPanel
+      id="text"
+      label="текст онтологии"
+      open={open}
+      onToggle={onToggle}
+      toolbar={toolbar}
+      status={status}
+      statusText={statusText}
+      titleContent={
+        canEditName ? (
           <>
             <EditIcon width={18} height={18} className={styles.editIcon} />
             <input
@@ -44,12 +54,10 @@ const InputBox: FC<Props> = ({
             />
           </>
         ) : (
-          <span className={styles.name}>{name}</span>
-        )}
-        <div className={styles.rightBlock}>
-          {statusText !== undefined && <span>{statusText}</span>}
-        </div>
-      </div>
+          <span>{name}</span>
+        )
+      }
+    >
       <Editor
         editorRef={editorRef}
         onChange={onChange}
@@ -58,7 +66,7 @@ const InputBox: FC<Props> = ({
         error={error}
         isReadOnly={isReadOnly}
       />
-    </div>
+    </EditorPanel>
   );
 };
 

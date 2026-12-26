@@ -3,28 +3,9 @@
   flex-direction: column;
   align-items: center;
   width: 60px;
-  height: 100%;
+  height: max-content;
   background-color: $mainBack;
   padding-bottom: 24px;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 36px;
-
-  &.idle {
-    background-color: $mainAccent;
-  }
-
-  &.success {
-    background-color: $successColor;
-  }
-
-  &.error {
-    background-color: $errorColor;
-  }
 }
 
 .buttons {
@@ -41,5 +22,5 @@
 }
 
 .mainButton {
-  margin-top: auto;
+  transform: translateY(max(0px, calc(100cqh - var(--tools-height, 100cqh))));
 }

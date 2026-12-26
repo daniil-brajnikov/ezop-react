@@ -1,82 +1,62 @@
 .main {
     display: flex;
     flex-direction: column;
-    //height: 100vh;
     border-left: 12px solid $mainAccent;
     border-right: 12px solid $mainBackS;
-    //padding-bottom: 8px;
 }
 
 .layout {
-    display: flex;
-    flex-grow: 1;
-    height: 700px;
-    //max-height: calc(100% - 64px);
-    max-height: 1050px;
-    width: 100%;
-    overflow-x: clip;
+  display:flex;
+  --header:36px;
+  --text-min:var(--text-tools, 0px);
+  --query-min:var(--query-tools, 0px);
+  height:calc(100vh - var(--layout-offset,64px));
+  height:calc(100dvh - var(--layout-offset,64px));
+  min-height:calc(2 * var(--header) + var(--text-min) + var(--query-min));
+  overflow-x:clip;
+  transition:min-height 750ms ease;
 }
 
-.dictionary {
-    flex: 0 0 370px;
-    max-width: 370px;
-    min-width: 0;
-    margin-right: 12px;
-    position: sticky;
-    top: 0;
-    max-height: calc(100vh - var(--dictionary-offset, 64px));
-    max-height: calc(100dvh - var(--dictionary-offset, 64px));
-    transition: margin-left 750ms ease;
+.textClosed {
+  --text-min:0px;
+  --text-size:0fr;
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .dictionary {
-        transition: none;
-    }
+.queryClosed {
+  --query-min:0px;
+  --query-size:0fr;
+}
+
+.textClosed.queryClosed {
+  --extra:1fr;
 }
 
 .blockLayout {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    width: 100%;
-
-    &> :last-child {
-        //margin-top: 12px;
-        //max-height: calc(50% - 12px);
-        max-height: 350px;
-    }
+  display:grid;
+  min-width:0;
+  flex:1;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:
+    minmax(calc(var(--header) + var(--text-min)),var(--text-size,1fr))
+    minmax(calc(var(--header) + var(--query-min)),var(--query-size,1fr))
+    minmax(0,var(--extra,0fr));
+  transition:grid-template-rows 750ms ease;
 }
 
-.block {
-    display: flex;
-    flex-grow: 1;
-    //max-height: 50%;
-
-    height: 350px;
-    width: 100%;
-
-    /*&> :first-child {
-        display: flex;
-        width: 150%;
-    }*/
+.dictionary {
+  flex:0 0 370px;
+  max-width:370px;
+  min-width:0;
+  margin-right:12px;
+  position:sticky;
+  top:0;
+  max-height:calc(100vh - var(--dictionary-offset,64px));
+  max-height:calc(100dvh - var(--dictionary-offset,64px));
+  transition:margin-left 750ms ease;
 }
 
-.queryBlock {
-    display: flex;
-    flex: 2 1 0;
-    flex-direction: column;
-    min-width: 0;
-    height: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .dictionary, .blockLayout, .layout {transition:none;}
 }
 
-.queryToolbar {
-    flex: 0 0 60px;
-    height: 100%;
-}
-
-.logs {
-    margin-left: 12px;
-    flex: 1 1 0;
-    min-width: 0;
-}
+.actionsRaised { --actions-offset:36px; }

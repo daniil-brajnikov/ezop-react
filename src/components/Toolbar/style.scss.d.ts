@@ -1,12 +1,8 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
     buttons: string;
-    error: string;
-    header: string;
-    idle: string;
     main: string;
     mainButton: string;
-    success: string;
   }
 }
 

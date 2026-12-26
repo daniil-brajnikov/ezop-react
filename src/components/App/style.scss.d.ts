@@ -1,13 +1,12 @@
 declare namespace StyleScssModule {
   export interface IStyleScss {
-    block: string;
+    actionsRaised: string;
     blockLayout: string;
     dictionary: string;
     layout: string;
-    logs: string;
     main: string;
-    queryBlock: string;
-    queryToolbar: string;
+    queryClosed: string;
+    textClosed: string;
   }
 }
 

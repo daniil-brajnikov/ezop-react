@@ -1,4 +1,5 @@
-import React, { FC, useLayoutEffect, useRef } from 'react';
+import React, { FC, useLayoutEffect, useRef, useState } from 'react';
+import classnames from 'classnames';
 import { Ace } from 'ace-builds';
 import QueryBox from '../../containers/QueryBox';
 import styles from './style.scss';
@@ -12,6 +13,9 @@ import ContextMenu from '../ContextMenu/ContextMenu';
 import OperationGuard from '../OperationGuard/OperationGuard';
 
 const App: FC = () => {
+  const editable = window.serverData.ontology.isDraft;
+  const [textOpen, setTextOpen] = useState(editable);
+  const [queryOpen, setQueryOpen] = useState(!editable);
   const editor = useRef<Ace.Editor | null>(null);
   const layoutRef = useRef<HTMLDivElement>(null);
 
@@ -24,40 +28,69 @@ const App: FC = () => {
       layout.style.setProperty('--dictionary-offset', `${top}px`);
     };
 
-    updateDictionaryHeight();
+    const tools = layout.querySelectorAll<HTMLElement>('[data-toolbar] > *');
+    const measure = () => {
+      // Высота групп кнопок не зависит от выделенного окну места.
+      tools.forEach(toolbar => {
+        const panel = toolbar.parentElement?.dataset.toolbar;
+        const height = Math.ceil(toolbar.getBoundingClientRect().height);
+        layout.style.setProperty('--' + panel + '-tools', height + 'px');
+      });
+      const offset = layout.getBoundingClientRect().top + window.scrollY;
+      layout.style.setProperty('--layout-offset', Math.ceil(offset) + 'px');
+      updateDictionaryHeight();
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(measure)
+        : null;
+    tools.forEach(toolbar => observer?.observe(toolbar));
+    if (layout.previousElementSibling)
+      observer?.observe(layout.previousElementSibling);
     window.addEventListener('scroll', updateDictionaryHeight, {
       passive: true
     });
-    window.addEventListener('resize', updateDictionaryHeight);
+    window.addEventListener('resize', measure);
     return () => {
+      observer?.disconnect();
       window.removeEventListener('scroll', updateDictionaryHeight);
-      window.removeEventListener('resize', updateDictionaryHeight);
+      window.removeEventListener('resize', measure);
     };
   }, []);
 
   return (
-    <div className={styles.main}>
+    <div
+      className={classnames(styles.main, {
+        [styles.actionsRaised]: !queryOpen
+      })}
+    >
       <OperationGuard />
       <PageHeader />
-      <ContextMenu editor={editor} />
-      <div className={styles.layout} ref={layoutRef}>
+      <div
+        className={classnames(styles.layout, {
+          [styles.textClosed]: !textOpen,
+          [styles.queryClosed]: !queryOpen
+        })}
+        ref={layoutRef}
+      >
         <Dictionary className={styles.dictionary} editor={editor} />
         <div className={styles.blockLayout}>
-          <div className={styles.block}>
-            <div className={styles.block}>
-              <OntologyToolbar />
-              <OntologyBox editorRef={editor} />
-            </div>
-          </div>
-          <div className={styles.block}>
-            <QueryToolbar />
-            <div className={styles.queryBlock}>
-              <QueryBox />
-            </div>
-            <Logs className={styles.logs} />
-          </div>
+          <OntologyBox
+            editorRef={editor}
+            open={textOpen}
+            onToggle={() => setTextOpen(!textOpen)}
+            toolbar={<OntologyToolbar />}
+          />
+          <QueryBox
+            open={queryOpen}
+            onToggle={() => setQueryOpen(!queryOpen)}
+            toolbar={<QueryToolbar />}
+          />
         </div>
       </div>
+      <ContextMenu editor={editor} />
+      <Logs />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { FC, ChangeEvent } from 'react';
-import classnames from 'classnames';
+import EditorPanel, { PanelProps } from '../EditorPanel/EditorPanel';
 import EditIcon from '../../icons/Pencil.svg';
 
 import styles from './style.scss';
@@ -9,7 +9,7 @@ import AutocompleteEditor, {
 import QueryResult from '../QueryResult/QueryResult';
 import { ExecutionStatus } from '../../types';
 
-interface Props extends EditorProps {
+interface Props extends EditorProps, PanelProps {
   name: string;
   status: ExecutionStatus;
   canEditName?: boolean;
@@ -19,6 +19,9 @@ interface Props extends EditorProps {
 }
 
 const InputAutocompleteBox: FC<Props> = ({
+  open,
+  onToggle,
+  toolbar,
   name,
   status,
   statusText,
@@ -35,9 +38,16 @@ const InputAutocompleteBox: FC<Props> = ({
     if (onNameEdit) onNameEdit(e.target.value);
   };
   return (
-    <div className={styles.main}>
-      <div className={classnames(styles.header, styles[status])}>
-        {canEditName ? (
+    <EditorPanel
+      id="query"
+      label="запрос"
+      open={open}
+      onToggle={onToggle}
+      toolbar={toolbar}
+      status={status}
+      statusText={statusText}
+      titleContent={
+        canEditName ? (
           <>
             <EditIcon width={18} height={18} className={styles.editIcon} />
             <input
@@ -48,12 +58,10 @@ const InputAutocompleteBox: FC<Props> = ({
             />
           </>
         ) : (
-          <span className={styles.name}>{name}</span>
-        )}
-        <div className={styles.rightBlock}>
-          {statusText !== undefined && <span>{statusText}</span>}
-        </div>
-      </div>
+          <span>{name}</span>
+        )
+      }
+    >
       <div className={styles.editorArea}>
         {isReadOnly ? (
           <QueryResult value={answer} fontSize={fontSize} />
@@ -66,7 +74,7 @@ const InputAutocompleteBox: FC<Props> = ({
           />
         )}
       </div>
-    </div>
+    </EditorPanel>
   );
 };
 

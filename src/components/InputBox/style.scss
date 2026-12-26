@@ -1,37 +1,5 @@
-.main {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  background-color: $mainBack
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  padding-left: 40px;
-  padding-right: 16px;
-  width: 100%;
-  height: 36px;
-  transition: all .3s;
-
-  &.idle  {
-    background-color: $mainAccent;
-  }
-  &.success  {
-    background-color: $successColor;
-  }
-  &.error  {
-    background-color: $errorColor;
-  }
-}
-
-.name {
-  color: $auxColor;
-  font-weight: bold;
-}
-
 .nameEdit {
+  min-width: 0;
   padding: 2px 8px;
   color: $auxColor;
   font-weight: bold;
@@ -40,13 +8,6 @@
 }
 
 .editIcon {
+  flex-shrink: 0;
   fill: $auxColor;
-}
-
-.rightBlock {
-  display: flex;
-  align-items: center;
-  margin-left: auto;
-  color: $auxColor;
-  font-weight: bold;
 }

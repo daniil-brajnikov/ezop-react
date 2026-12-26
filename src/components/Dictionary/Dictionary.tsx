@@ -13,14 +13,6 @@ import Header from '../Header/Header';
 import { Ace } from 'ace-builds';
 import { DictionaryEntry, DictionarySource } from '../../global';
 
-// The DOM library in TypeScript 3.7 predates ResizeObserver.
-declare const ResizeObserver: {
-  new (callback: () => void): {
-    observe(target: Element): void;
-    disconnect(): void;
-  };
-};
-
 const sources: { id: DictionarySource; label: string }[] = [
   { id: 'kernel', label: 'Ядро' },
   { id: 'current', label: 'Текущая онтология' },

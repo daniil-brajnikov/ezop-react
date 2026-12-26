@@ -10,6 +10,7 @@ interface Props {
   className?: string;
   onCollapseClick?(): void;
   actionTitle?: string;
+  actionDisabled?: boolean;
   actionLabel?: string;
   onAction?(): void;
 }
@@ -20,6 +21,7 @@ const SideBox: FC<Props> = ({
   className,
   onCollapseClick,
   actionTitle,
+  actionDisabled,
   actionLabel,
   onAction
 }) => {
@@ -32,9 +34,20 @@ const SideBox: FC<Props> = ({
             title={actionTitle}
             aria-label={actionTitle}
             type="button"
+            disabled={actionDisabled}
             onClick={onAction}
           >
             {actionLabel}
+          </button>
+        )}
+        {onCollapseClick && (
+          <button
+            type="button"
+            className={styles.close}
+            onClick={onCollapseClick}
+            aria-label="Закрыть логи"
+          >
+            ×
           </button>
         )}
       </Header>
