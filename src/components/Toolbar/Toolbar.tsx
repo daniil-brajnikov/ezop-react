@@ -13,7 +13,7 @@ const Toolbar: FC<ToolbarProps> = ({ buttons, mainButton }) => {
   return (
     <div className={styles.main}>
       <div className={styles.buttons}>{buttons}</div>
-      <div className={styles.mainButton}>{mainButton}</div>
+      {mainButton}
     </div>
   );
 };

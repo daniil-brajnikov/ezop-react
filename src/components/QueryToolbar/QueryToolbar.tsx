@@ -30,14 +30,6 @@ const QueryToolbar: FC<Props> = ({
 }) => {
   const buttons = [
     <Button
-      title="Изменить запрос"
-      isDisabled={isEditDisabled}
-      onClick={onEditClick}
-      key="edit"
-    >
-      <PencilIcon width={25} height={25} />
-    </Button>,
-    <Button
       title="Увеличить шрифт в окне запроса"
       onClick={onZoomInClick}
       key="zoom-in"
@@ -50,6 +42,14 @@ const QueryToolbar: FC<Props> = ({
       key="zoom-out"
     >
       <ZoomOutIcon width={24} />
+    </Button>,
+    <Button
+      title="Изменить запрос"
+      isDisabled={isEditDisabled}
+      onClick={onEditClick}
+      key="edit"
+    >
+      <PencilIcon width={25} height={25} />
     </Button>,
     <Button title="Очистить окно запроса" onClick={onDeleteClick} key="delete">
       <DeleteIcon width={28} />

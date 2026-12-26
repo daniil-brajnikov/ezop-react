@@ -1,4 +1,4 @@
-import InsertActions from '../InsertActions/InsertActions';
+import observeSelection from './observeSelection';
 import React, {
   FC,
   ChangeEvent,
@@ -10,7 +10,6 @@ import classnames from 'classnames';
 import styles from './style.scss';
 import CollapseIcon from '../../icons/LeftArrowCircle.svg';
 import Header from '../Header/Header';
-import { Ace } from 'ace-builds';
 import { DictionaryEntry, DictionarySource } from '../../global';
 
 const sources: { id: DictionarySource; label: string }[] = [
@@ -21,7 +20,6 @@ const sources: { id: DictionarySource; label: string }[] = [
 ];
 
 interface Props {
-  editor: React.RefObject<Ace.Editor>;
   items: DictionaryEntry[];
   templatesStatus: 'loading' | 'ready' | 'error';
   isOpen: boolean;
@@ -32,8 +30,47 @@ interface Props {
   onItemClick(item?: DictionaryEntry): void;
 }
 
+const CopyButton: FC<{ text: string }> = ({ text }) => {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number>();
+  const request = useRef(0);
+
+  useLayoutEffect(
+    () => () => {
+      request.current++;
+      window.clearTimeout(timer.current);
+    },
+    []
+  );
+
+  const copy = async () => {
+    const current = ++request.current;
+    window.clearTimeout(timer.current);
+    setCopied(false);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (current !== request.current) return;
+      setCopied(true);
+      timer.current = window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      if (current === request.current)
+        window.prompt('Скопируйте шаблон вручную (Ctrl+C)', text);
+    }
+  };
+
+  return (
+    <button
+      type="button"
+      className={styles.copy}
+      onClick={copy}
+      aria-live="polite"
+    >
+      {copied ? 'Скопировано' : 'Копировать'}
+    </button>
+  );
+};
+
 const Dictionary: FC<Props> = ({
-  editor,
   items,
   templatesStatus,
   isOpen,
@@ -121,62 +158,13 @@ const Dictionary: FC<Props> = ({
     scrollAfterDeselect.current = undefined;
     if (!isOpen || !list) return;
 
-    const option = list.selectedOptions[0];
-    if (scrollTop === undefined && option?.value !== String(selectedIndex))
-      return;
-
-    const adjustScroll = () => {
-      if (scrollTop !== undefined) {
-        list.scrollTop = scrollTop;
-        return;
-      }
-      if (!option) return;
-      const row = option.getBoundingClientRect();
-      const viewport = list.getBoundingClientRect();
-      if (row.top < viewport.top) {
-        list.scrollTop += row.top - viewport.top;
-      } else if (row.bottom > viewport.bottom) {
-        list.scrollTop += row.bottom - viewport.bottom;
-      }
-    };
-
-    adjustScroll();
-    if (typeof ResizeObserver === 'undefined') return;
-    // The native list can move its viewport as the description panel animates.
-    const observer = new ResizeObserver(adjustScroll);
-    observer.observe(list);
-    const timeout = window.setTimeout(() => observer.disconnect(), 250);
-    return () => {
-      window.clearTimeout(timeout);
-      observer.disconnect();
-    };
-  }, [isOpen, search, hiddenSources, selectedIndex, templatesStatus]);
+    return observeSelection(list, selectedIndex, scrollTop);
+  }, [isOpen, search, hiddenSources, selectedIndex, templatesStatus, items]);
 
   const handleValueChange = (event: ChangeEvent<HTMLSelectElement>) => {
     if (event.target.value !== '')
       onItemClick(items[Number(event.target.value)]);
   };
-  const canEditText = window.serverData.ontology.isDraft;
-  const insertInText = () => {
-    const ace = editor.current;
-    if (
-      !selectionVisible ||
-      !selection ||
-      !canEditText ||
-      !ace ||
-      ace.getReadOnly()
-    )
-      return;
-    const position = ace.getCursorPosition();
-    ace.clearSelection();
-    const end = ace
-      .getSession()
-      .getDocument()
-      .insert(position, selection.name);
-    ace.moveCursorToPosition(end);
-    ace.focus();
-  };
-
   return items ? (
     <div
       className={classnames(styles.main, className, {
@@ -357,10 +345,9 @@ const Dictionary: FC<Props> = ({
             <div className={styles.description}>
               {selectionVisible ? description : previousDescription.current}
             </div>
-            <InsertActions
-              text={selectionVisible ? selection?.name : undefined}
-              onInsert={insertInText}
-            />
+            {selectionVisible && selection && (
+              <CopyButton key={selectedIndex} text={selection.name} />
+            )}
           </div>
         </div>
       </div>

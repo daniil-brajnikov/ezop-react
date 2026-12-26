@@ -113,7 +113,7 @@
   font-family: 'Monaco', monospace;
   background-color: $mainBack;
   flex: 1 1 0;
-  min-height: 0;
+  min-height: 44px;
   overflow-y: auto;
   border: 0;
   border-bottom: 2px solid $mainAccent;
@@ -148,6 +148,23 @@
   height: clamp(48px, 24dvh, 140px);
   overflow-y: scroll;
   white-space: pre-line;
+}
+
+.copy {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 8px 16px 12px;
+  min-height: 36px;
+  font: inherit;
+  color: $mainColor;
+  background: $mainBack;
+  border: 1px solid rgba($mainColor, 0.3);
+  cursor: pointer;
+
+  &:hover, &:focus-visible {
+    border-color: $mainAccent;
+    background: rgba($mainAccent, 0.1);
+  }
 }
 
 .details {

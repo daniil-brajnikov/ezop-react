@@ -20,7 +20,3 @@
     margin-top: 16px;
   }
 }
-
-.mainButton {
-  transform: translateY(max(0px, calc(100cqh - var(--tools-height, 100cqh))));
-}

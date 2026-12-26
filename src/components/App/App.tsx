@@ -75,7 +75,7 @@ const App: FC = () => {
         })}
         ref={layoutRef}
       >
-        <Dictionary className={styles.dictionary} editor={editor} />
+        <Dictionary className={styles.dictionary} />
         <div className={styles.blockLayout}>
           <OntologyBox
             editorRef={editor}
