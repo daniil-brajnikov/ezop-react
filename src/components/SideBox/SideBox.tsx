@@ -51,7 +51,11 @@ const SideBox: FC<Props> = ({
           </button>
         )}
       </Header>
-      <div className={styles.value}>{value}</div>
+      {typeof value === 'string' ? (
+        <div className={styles.value}>{value}</div>
+      ) : (
+        value
+      )}
     </div>
   );
 };
